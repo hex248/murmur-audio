@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>murmur: research summary and decisions</title>
+<style>
+  :root {
+    --bg: #0e0f11;
+    --panel: #16181b;
+    --text: #d6d3cc;
+    --muted: #8a877f;
+    --accent: #9c8cff;
+    --line: #262a2f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.6 ui-sans-serif, system-ui, sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 56px 24px 96px; }
+  h1 { font-size: 2.2rem; margin: 0 0 4px; letter-spacing: -0.02em; }
+  h2 { font-size: 1.25rem; margin: 48px 0 16px; color: var(--accent); }
+  h3 { font-size: 1.05rem; margin: 0 0 8px; }
+  p { margin: 0 0 12px; }
+  .sub { color: var(--muted); margin-bottom: 32px; }
+  ul { margin: 0 0 12px; padding-left: 20px; }
+  li { margin-bottom: 4px; }
+  code {
+    font: 0.9em ui-monospace, monospace;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
+  pre {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 18px;
+    overflow-x: auto;
+    font: 0.9rem/1.5 ui-monospace, monospace;
+    margin: 0 0 16px;
+  }
+  pre code { background: none; border: 0; padding: 0; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; width: 34%; }
+  td { color: var(--text); }
+  .lean {
+    border-left: 2px solid var(--accent);
+    padding-left: 12px;
+    color: var(--muted);
+    font-size: 0.95rem;
+    margin-top: 10px;
+  }
+  footer { color: var(--muted); font-size: 0.85rem; margin-top: 56px; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>murmur</h1>
+<p class="sub">An open-source TypeScript toolkit for synthesising sound effects and soundscapes. Built for agents and humans.</p>
+
+<h2>The idea</h2>
+<p>A sound is a TypeScript file. Write it, then play it or render it to a WAV.</p>
+<pre><code>// ding.ts
+import { define, param, sine, noise, mix, perc, lowpass, reverb, hz, ms, seconds, db } from "murmur-audio";
+
+export default define({
+  name: "ding",
+  duration: seconds(1.2),
+  params: {
+    pitch: param.hz(880, { min: 200, max: 4000 }),
+    decay: param.seconds(0.8),
+    click: param.amount(0.2),
+  },
+
+  render: ({ pitch, decay, click }) =&gt; {
+    const tone = sine(pitch).shape(perc({ attack: ms(5), decay }));
+    const overtone = sine(pitch.times(2.76)).shape(perc({ decay: decay.times(0.4) })).gain(db(-10));
+    const strike = noise().through(lowpass(hz(4000))).shape(perc({ decay: ms(10) })).gain(click);
+
+    return mix(tone, overtone, strike).through(reverb({ mix: 0.15 }));
+  },
+});</code></pre>
+<pre><code>// cave.ts
+import { define, param, pink, lowpass, scatter, drift, hz, seconds, db } from "murmur-audio";
+import { drip } from "./drip";
+
+export default define({
+  name: "cave",
+  duration: "endless",
+  params: {
+    seed: param.seed(),
+    darkness: param.amount(0.6),
+    dripRate: param.perMinute(12),
+  },
+
+  render: ({ darkness, dripRate }) =&gt; ({
+    air: pink()
+      .through(lowpass(drift(hz(300), hz(900), { period: seconds(40) }).scale(1 - darkness)))
+      .gain(db(-24)),
+
+    drips: scatter(drip, {
+      rate: dripRate,
+      vary: { pitch: 0.15, gain: 0.3, pan: 0.8 },
+    }),
+  }),
+});</code></pre>
+<pre><code>murmur render ding.ts --pitch 440 -o ding.wav
+murmur render cave.ts --duration 60 --mute drips -o cave.wav
+murmur render ding.ts --watch --exec "pw-play {file}"
+murmur analysis ding.wav</code></pre>
+<p class="lean">Agreed shape, not final syntax. Details will move during implementation.</p>
+
+<h2>API shape</h2>
+<table>
+  <tr><th>Structure</th><td><code>define()</code> wrapper with name, duration and typed params at the top, and a composable <code>render</code> function below</td></tr>
+  <tr><th>Params</th><td>Typed, with defaults and ranges. The CLI turns them into flags, validates them and prints help</td></tr>
+  <tr><th>Chaining</th><td><code>.through()</code> for effects and filters</td></tr>
+  <tr><th>Units</th><td>Explicit helpers: <code>hz()</code>, <code>ms()</code>, <code>seconds()</code>, <code>db()</code>. Typed, so units can't be mixed up. Arithmetic stays in the unit: <code>pitch.times(2)</code></td></tr>
+  <tr><th>Unitless amounts</th><td>Plain numbers from 0 to 1</td></tr>
+  <tr><th>Soundscape layers</th><td>A named object, so layers can be muted or adjusted by name from the CLI</td></tr>
+  <tr><th>Escape hatch</th><td><code>custom((ctx) =&gt; ...)</code> for raw per-sample code, with a seeded random generator, time and sample rate on <code>ctx</code></td></tr>
+  <tr><th>Reuse</th><td>Shared pieces are ordinary TypeScript modules, imported like anything else</td></tr>
+</table>
+
+<h2>Decisions made</h2>
+<table>
+  <tr><th>Audience</th><td>Open-source project for other developers</td></tr>
+  <tr><th>Name</th><td>murmur</td></tr>
+  <tr><th>Sound source</th><td>Synthesised from scratch only. No generative AI, no recorded samples</td></tr>
+  <tr><th>Purpose</th><td>A tool that agents or humans use to create sound effects and soundscapes for their projects</td></tr>
+  <tr><th>Control</th><td>Full control. Sounds are written as <code>.ts</code> files</td></tr>
+  <tr><th>Authoring style</th><td>Both: a node graph by default, with raw per-sample functions where needed</td></tr>
+  <tr><th>Sound files</th><td>Take parameters, e.g. <code>--pitch 440</code></td></tr>
+  <tr><th>Agent workflow</th><td>Write a <code>.ts</code> file and run the CLI</td></tr>
+  <tr><th>Output</th><td>WAV files only. No built-in playback</td></tr>
+  <tr><th>Platforms</th><td>All agents, all operating systems</td></tr>
+  <tr><th>Default mood</th><td>None. murmur provides tools and options; users and agents decide what to make</td></tr>
+  <tr><th>Engine</th><td>Pure TypeScript, with the sound graph kept separate from the engine that runs it, so a faster engine could be added later without changing sound files</td></tr>
+  <tr><th>Licence</th><td>MIT</td></tr>
+  <tr><th>Package name</th><td><code>murmur-audio</code></td></tr>
+  <tr><th>Runtimes</th><td>Bun is the main target. Node 22.18+ and 24+ are supported, using Node's built-in TypeScript support</td></tr>
+  <tr><th>Audio defaults</th><td>48 kHz, 32-bit float internally. WAV output in 16-bit, 24-bit or 32-bit float. Stereo from the start</td></tr>
+</table>
+
+<h2>Version 1 scope</h2>
+<table>
+  <tr><th>CLI</th><td><code>murmur render</code> to WAV, <code>murmur analysis</code> to measure a WAV, and <code>murmur info</code> to list a sound's params</td></tr>
+  <tr><th>Building blocks</th><td>Oscillators, noise colours, envelopes, filters, gain and pan, delay, reverb, FM, <code>scatter</code> and <code>drift</code></td></tr>
+  <tr><th>Analysis</th><td>Reports peak, loudness, clipping, silence, brightness and decay time, so agents can check sounds they can't hear</td></tr>
+  <tr><th>Safety limiter</th><td>On the master output, on by default, can be turned off with a flag</td></tr>
+  <tr><th>Watch mode</th><td><code>--watch</code> re-renders on save and runs a playback command the user supplies with <code>--exec</code>. murmur never plays audio itself</td></tr>
+  <tr><th>Endless sounds</th><td>Rendering an endless soundscape to a file requires <code>--duration</code></td></tr>
+  <tr><th>Agent docs</th><td>An <code>llms.txt</code> shipped with the package</td></tr>
+  <tr><th>Examples</th><td>Ambient rain, ding, explosion, gunshot and water droplet. Learning material, not presets</td></tr>
+</table>
+
+<h2>Later</h2>
+<ul>
+  <li><code>--loop</code> for seamless loops (version 2)</li>
+  <li>Granular synthesis, plucked-string models and impact models (version 2)</li>
+  <li>A faster engine behind the same sound files, if ever needed</li>
+</ul>
+
+<h2>Why a pure TypeScript engine</h2>
+<ul>
+  <li>No dependencies and a permissive licence, which suits an open-source library.</li>
+  <li>Runs on Bun and Node, on every operating system.</li>
+  <li>Full control: new building blocks are just more TypeScript.</li>
+  <li>Rendering to WAV is simple, fast and repeatable from a seed.</li>
+  <li>Rendering to files sidesteps real-time audio entirely, so JavaScript's speed and memory clean-up pauses are not a concern.</li>
+</ul>
+<p class="lean">Rejected: a native Rust engine (limits custom code, heavy build matrix) and building on the Web Audio API (third-party dependency, limited building blocks).</p>
+
+<h2>The research in one minute</h2>
+<ul>
+  <li><strong>The gap is real.</strong> Existing agent sound tools are mostly fixed notification packs or a single style of calm ambience. No open toolkit lets agents write and synthesise a wide range of sounds in code.</li>
+  <li><strong>Sound can be built from scratch cheaply.</strong> Wind, drones, knocks, chimes and hums can all be synthesised from noise and simple building blocks, with no recordings and no licensing worries.</li>
+  <li><strong>Background plus sparse, varied events</strong> is the proven shape for soundscapes that don't sound like a loop.</li>
+  <li><strong>Mood is a set of dials.</strong> Speed, pitch, consonance, brightness and attack decide whether a sound reads as calm, playful, positive or urgent.</li>
+  <li><strong>Agents can't hear.</strong> The best tools let the agent check its output with measurements, and use seeded, repeatable recipes.</li>
+  <li><strong>The name is crowded.</strong> A Soft Murmur, a synth plugin and several apps already use "murmur".</li>
+</ul>
+
+<footer>Summarised from research passes on synthesis techniques, AI audio models, audio libraries, ambient soundscapes, agent sonification, software sound design, AI control of sound, and audio playback.</footer>
+
+</main>
+</body>
+</html>
