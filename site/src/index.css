@@ -85,6 +85,28 @@ body {
 	}
 }
 
+/* faint tape scanlines over the whole page */
+.scanlines {
+	pointer-events: none;
+	position: fixed;
+	inset: 0;
+	z-index: 61;
+	background: repeating-linear-gradient(
+		to bottom,
+		transparent 0 2px,
+		rgb(255 255 255 / 0.025) 2px 3px
+	);
+}
+
+/* a slight vhs colour fringe on headings, kept crisp */
+h1,
+h2,
+h3 {
+	text-shadow:
+		-1px 0 rgb(255 60 110 / 0.55),
+		1px 0 rgb(80 220 255 / 0.35);
+}
+
 /* range inputs: a lime track with a square thumb */
 input[type="range"] {
 	appearance: none;

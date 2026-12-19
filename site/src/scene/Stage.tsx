@@ -2,15 +2,15 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { Engine } from "../useEngine.ts";
-import { glowMaterial } from "./glow.ts";
 import { Monster } from "./Monster.tsx";
+import { postMaterial } from "./post.ts";
 import { Rings } from "./Rings.tsx";
 
 /**
  * Renders the scene into a half-float target (so values above 1.0 survive for
- * the glow), then draws it to the canvas through the glow pass.
+ * the glow), then draws it to the canvas through the vhs post pass.
  */
-function GlowPass() {
+function PostPass() {
 	const { gl, scene, camera, size, viewport } = useThree();
 	const target = useMemo(
 		() =>
@@ -22,7 +22,7 @@ function GlowPass() {
 		[],
 	);
 	const post = useMemo(() => {
-		const material = glowMaterial();
+		const material = postMaterial();
 		const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
 		quad.frustumCulled = false;
 		const postScene = new THREE.Scene();
@@ -83,7 +83,7 @@ export function Stage({ engine }: { engine: Engine }) {
 					<Monster />
 					<Rings />
 				</Suspense>
-				<GlowPass />
+				<PostPass />
 			</Canvas>
 			{!engine.unlocked ? (
 				<button

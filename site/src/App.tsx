@@ -81,6 +81,7 @@ export function App() {
 	return (
 		<div className="min-h-screen">
 			<div className="grain" aria-hidden="true" />
+			<div className="scanlines" aria-hidden="true" />
 
 			<header className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 border-b border-lime-soft">
 				<a href="#top" className="flex items-center gap-3">
