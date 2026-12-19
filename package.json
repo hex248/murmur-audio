@@ -1,6 +1,6 @@
 {
 	"name": "murmur-audio",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"description": "Synthesise sound effects and soundscapes from TypeScript files. Built for agents and humans.",
 	"license": "MIT",
 	"type": "module",
