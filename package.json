@@ -14,7 +14,9 @@
 		}
 	},
 	"files": [
-		"dist"
+		"dist",
+		"examples/*.ts",
+		"llms.txt"
 	],
 	"engines": {
 		"node": "^22.18.0 || >=24.0.0",

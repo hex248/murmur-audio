@@ -1,0 +1,209 @@
+# murmur
+
+> murmur (npm: murmur-audio) synthesises sound effects and soundscapes from TypeScript files. Everything is generated from scratch: no samples, no AI models. A sound is a `.ts` file that exports `define({...})`; the `murmur` CLI renders it to a WAV and measures the result. Runs on Bun and Node 22.18+.
+
+## Workflow
+
+1. Write a sound file, e.g. `ding.ts` (anatomy below).
+2. Render it: `murmur render ding.ts` writes `ding.wav` (the sound's name).
+3. Check it: `murmur analysis ding.wav --json`. You cannot hear the result, so read the numbers: peak, loudness, brightness, decay, silence and warnings.
+4. Adjust and repeat. `murmur info ding.ts --json` lists a sound's params and layers.
+
+Tips:
+- Use `--json` on every command when parsing output.
+- Relative imports inside sound files need the `.ts` extension (`import { drip } from "./drip.ts"`), because Node requires it.
+- Never use `Math.random()`. Use `ctx.random()` in `custom()` or `event.random` in `scatter()`, so renders are reproducible from a seed.
+
+## Anatomy of a sound file
+
+```ts
+import { define, param, sine, noise, mix, perc, highpass, reverb, hz, ms, seconds, db } from "murmur-audio";
+
+export default define({
+  name: "ding",                       // default output file name
+  description: "A notification bell.",
+  duration: seconds(1.6),             // or "endless" for soundscapes (render with --duration)
+  params: {                           // each param becomes a cli flag: --pitch 880, --decay 500ms
+    pitch: param.hz(1046, { min: 200, max: 4000, description: "fundamental" }),
+    decay: param.seconds(1.2),
+    brightness: param.amount(0.4),
+  },
+
+  render: ({ pitch, decay, brightness }) => {
+    const tone = sine(pitch).shape(perc({ decay }));
+    const overtone = sine(pitch.times(2.76)).shape(perc({ decay: decay.times(0.4) })).gain(0.5 * brightness);
+    const strike = noise().through(highpass(hz(3000))).shape(perc({ attack: ms(0.5), decay: ms(8) })).gain(0.1);
+    return mix(tone, overtone, strike).gain(db(-6)).through(reverb({ size: 0.3, mix: 0.2 }));
+  },
+});
+```
+
+`render` returns either one audio signal or an object of named layers. Layers can be muted or rebalanced from the CLI without editing the file:
+
+```ts
+render: ({ intensity }) => ({
+  wash: pink({ stereo: true }).through(lowpass(hz(5000))).gain(db(-14)),
+  drops: scatter(drop, { rate: perMinute(600), vary: { pitch: 0.2, gain: 0.6, pan: 1 } }),
+}),
+```
+
+## Units
+
+Values carry units, so a frequency can't be passed where a duration belongs. Amounts (0 to 1 mixes, levels, ratios) are plain numbers.
+
+- `hz(440)` gives a `Frequency`: `.hz`, `.times(n)`, `.plus(f)`, `.minus(f)`, `.octaves(n)`, `.semitones(n)`, `.period`
+- `seconds(1.2)` and `ms(5)` give a `Duration`: `.seconds`, `.ms`, `.times(n)`, `.plus(d)`, `.minus(d)`, `.samples(rate)`
+- `db(-6)` gives `Decibels`: `.db`, `.linear`, `.plus(d)`, `.minus(d)`, `Decibels.fromLinear(a)`
+- `perMinute(12)` and `perSecond(0.2)` give a `Rate`: `.perSecond`, `.perMinute`, `.interval`, `.times(n)`
+
+## Params
+
+Declared in `define({ params })`. Inside `render` each arrives as its unit value.
+
+- `param.hz(default, options?)` gives a `Frequency`. CLI accepts `440`, `1.2khz`
+- `param.seconds(default, options?)` gives a `Duration`. CLI accepts `0.5`, `500ms`
+- `param.ms(default, options?)` gives a `Duration` declared in milliseconds
+- `param.db(default, options?)` gives `Decibels`. CLI accepts `-6`, `-6db`
+- `param.amount(default, options?)` gives a number, range 0 to 1 unless set
+- `param.number(default, options?)` gives a number
+- `param.perMinute(default, options?)` gives a `Rate`. CLI accepts `12`, `0.5/s`
+- `param.seed(default?)` gives the random seed (one per sound). `--seed` overrides it
+
+`options` is `{ min?, max?, description? }`. Out-of-range values are rejected with a clear error. camelCase names become kebab-case flags (`dripRate` becomes `--drip-rate`).
+
+## Signals
+
+Every building block returns a `Signal`. Audio signals chain:
+
+- `.through(effect)` runs audio through a filter or effect
+- `.gain(level)` takes `db(-6)`, a plain amount `0.5`, or an amount signal such as an envelope or lfo
+- `.shape(envelope)` multiplies by an amount signal, usually `perc()` or `adsr()`
+- `.pan(position)` places it from -1 (left) to 1 (right), unity at 0
+- `.scale(n)` multiplies by a number and keeps the unit (works on control signals too)
+- `mix(...signals)` sums audio signals
+
+Parameters marked "or signal" accept a fixed value or a control signal of the same unit, e.g. a filter cutoff can be `hz(800)` or `drift(hz(300), hz(900), {...})`.
+
+## Sources
+
+- `sine(freq, { phase? })`: pure tone
+- `saw(freq)`: bright, buzzy, band-limited
+- `square(freq, { width? })`: hollow, band-limited; width 0 to 1 (or amount signal), 0.5 is square
+- `triangle(freq)`: soft
+- `noise({ stereo? })`: white noise, bright hiss
+- `pink({ stereo? })`: balanced, rain-like
+- `brown({ stereo? })`: deep rumble
+- `fm({ carrier, ratio, index })`: two-operator FM. Whole-number ratios sound harmonic, others metallic or bell-like. `index` (or amount signal) sets brightness
+- `constant(value, unit)`: a fixed signal
+- `custom(fn, { unit?, inputs? })`: per-sample escape hatch, see below
+
+`freq` is a `Frequency` or a hz signal. `stereo: true` gives independent noise per channel, which is wider.
+
+## Envelopes and modulation
+
+- `perc({ attack?, decay })`: fast rise (2 ms unless set), exponential fade to -60 dB over `decay`. The standard shape for hits, plucks and blips
+- `adsr({ attack, decay, sustain, hold, release })`: sustain is 0 to 1, hold is when release starts
+- `envelope([[time, value], ...], { curve? })`: breakpoints, holding the last value. Values may be numbers, frequencies or durations, and the signal takes that unit. `curve` is `"linear"` (default) or `"exponential"`
+- `sweep(from, to, duration, { curve? })`: glide, exponential unless set. `sine(sweep(hz(400), hz(1200), ms(30)))` makes a chirp
+- `lfo(rate, { min, max, shape?, phase? })`: repeating wave between min and max. Shapes are sine, triangle, square, saw. min/max may be numbers or frequencies
+- `drift(min, max, { period })`: smooth random wandering that never repeats. Use it for anything that should feel alive (wind, filter movement, slow level changes)
+
+## Effects
+
+Effects are functions used with `.through()`. You can write your own: any `(input: Signal<"audio">) => Signal<"audio">` works.
+
+- `lowpass(cutoff, { resonance? })`, `highpass(...)`, `bandpass(center, ...)`, `notch(center, ...)`: state-variable filters. `cutoff` is a frequency or hz signal, resonance is Q (0.707 flat, higher rings)
+- `delay({ time, feedback?, mix?, maxTime? })`: echoes; time is a duration or seconds signal, feedback below 1
+- `reverb({ size?, decay?, damping?, mix? })`: size 0 (small room) to 1 (cathedral), decay is time to -60 dB
+- `saturate({ drive?, mix? })`: warm soft clipping; drive is `Decibels`
+- `pan(position)`: same as `.pan()`
+
+## Scatter
+
+`scatter(source, { rate, vary?, length?, maxVoices? })` plays a sound at random moments, at an average rate. Use it for rain drops, footsteps, crackle and debris.
+
+- `source` is a signal, or a function `(event) => Signal` that builds a fresh variation per event. `event.pitch` is a multiplier around 1 (from `vary.pitch`), `event.random` is a seeded `Random` (`.next()`, `.range(min, max)`, `.bipolar()`), and `event.index` counts events
+- `vary: { pitch?, gain?, pan? }`: pitch 0.15 is ±15%, gain 0.3 drops level by up to 30%, pan 1 spreads across the whole field
+- `length` cuts each event (2 s unless set). `maxVoices` caps overlap (32 unless set)
+
+```ts
+const tick = (event: ScatterEvent) =>
+  noise()
+    .through(bandpass(hz(event.random.range(2500, 9000) * event.pitch), { resonance: 1.5 }))
+    .shape(perc({ attack: ms(0.3), decay: ms(event.random.range(3, 12)) }));
+
+const ticks = scatter(tick, { rate: perMinute(3000), vary: { gain: 0.9, pan: 1 }, length: ms(40) });
+```
+
+## custom()
+
+Write a signal one sample at a time. Return a number (mono) or `[left, right]`.
+
+```ts
+const crackle = custom((ctx) => (ctx.random() < 0.002 ? ctx.random() * 2 - 1 : 0));
+const sweepHz = custom((ctx) => 200 + ctx.time * 400, { unit: "hz" });
+const ringMod = custom((ctx) => ctx.inputs[0] * ctx.inputs[1], { inputs: [sine(hz(300)), sine(hz(47))] });
+```
+
+`ctx` has `time` (seconds), `frame`, `sampleRate`, `random()` and `inputs` (current values of `inputs`). The object is reused between samples, so don't store it.
+
+## CLI
+
+```
+murmur render <sound.ts> [options] [--<param> <value>...]
+  -o, --out <file>        output path, <name>.wav unless set
+  --duration <time>       e.g. 30 or 1500ms; required for endless sounds
+  --seed <n>              a different take of the same sound
+  --bits <16|24|32>       24 unless set (32 is float)
+  --sample-rate <hz>      48000 unless set
+  --mute <layer>          repeat or comma-separate for more
+  --layer <name>=<dB>     e.g. --layer rain=-6
+  --no-limiter            turn off the safety limiter (on by default, ceiling -1 dBFS)
+  --watch                 re-render when files in the sound's folder change
+  --exec <command>        with --watch, run after each render; {file} is the WAV path
+  --json
+
+murmur info <sound.ts> [--json]           params, defaults, ranges and layers
+murmur analysis <file.wav>... [--json]    measurements and warnings
+```
+
+murmur never plays audio itself. To audition while editing, pass your own player, e.g. `murmur render ding.ts --watch --exec "pw-play {file}"` (Linux), `--exec "afplay {file}"` (macOS).
+
+## Reading analysis
+
+- `peak` (dBFS): the limiter keeps it at or below -1
+- `loudness` (LUFS, ITU-R BS.1770): about -16 to -20 suits UI sounds and effects; -20 to -28 suits background ambience
+- `brightness`: spectral centroid in Hz. Higher sounds brighter or harsher; lowpass filters bring it down
+- `decay.db20/db40/db60`: seconds from the loudest moment until the level falls by that much (null if it never does)
+- `leadingSilence`, `trailingSilence`: dead air at either end; trim the duration if the end is long
+- `stereoCorrelation`: 1 is mono, near 0 is wide, negative may cancel in mono
+- `warnings`: silence, clipping, DC offset, extreme loudness, dead air, phase problems
+
+To compare layers, render with `--mute` and analyse each.
+
+## Sound design notes
+
+- Short sounds: shape everything with `perc()` and keep attacks above about 0.5 ms to avoid clicks.
+- Metallic and bell sounds: sine partials at inharmonic ratios (2.76, 5.4, 8.93) with shorter decays for higher partials, or `fm()` with a non-integer ratio.
+- Impacts and explosions: a short noise crack, a low `sine(sweep(...))` thump, filtered `brown()` for body, then reverb.
+- Water and bubbles: `sine(sweep(low, high, short))` with a fast `perc()`.
+- Ambience: keep beds smooth and featureless (filtered noise moved by `drift()`), put detail in `scatter()` layers, and give each layer its own frequency range.
+- Brightness: put a lowpass on noise layers; raw white noise is harsh.
+- Level: build at sensible levels with `db()`; `murmur analysis` shows whether the limiter is working hard (peak pinned at -1 dBFS with high loudness).
+
+## Programmatic use
+
+```ts
+import { renderSound, encodeWav, analyze } from "murmur-audio";
+import ding from "./ding.ts";
+
+const { buffer } = renderSound(ding, { params: { pitch: "880" }, seed: 2 });
+await Bun.write("ding.wav", encodeWav(buffer, 24));
+console.log(analyze(buffer));
+```
+
+Lower level: `render(signal, { duration })` and `renderLayers({ ... }, { duration })` return a `StereoBuffer` (`left`, `right` Float32Arrays). Custom node types: write a `ProcessorFactory` and pass `registry: extendRegistry({ myType: factory })`.
+
+## Examples
+
+The package ships `examples/`: `ding.ts`, `droplet.ts`, `gunshot.ts`, `explosion.ts` (layered, with scatter) and `rain.ts` (endless soundscape). Read them as templates.

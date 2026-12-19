@@ -16,4 +16,4 @@ Version 1 of murmur. See `murmur.html` for decisions and API shape. Each task en
 12. [x] **CLI watch mode**: `--watch` re-renders on save and runs the user's `--exec` command with `{file}`.
 13. [x] **CLI `analysis`**: peak, loudness (LUFS), clipping, silence, brightness (spectral centroid) and decay time for a WAV.
 14. [x] **Examples**: ambient rain, ding, explosion, gunshot, water droplet. Render each and check with `analysis`.
-15. [ ] **Docs**: `llms.txt`, README usage, verify Node 22.18+ and Bun both run the CLI.
+15. [x] **Docs**: `llms.txt`, README usage, verify Node 22.18+ and Bun both run the CLI.
