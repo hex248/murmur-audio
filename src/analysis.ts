@@ -253,10 +253,13 @@ function spectralCentroid(buffer: StereoBuffer): number | null {
 	let weighted = 0;
 	let total = 0;
 
-	for (let start = 0; start < Math.max(1, buffer.frames - size + 1); start += hop) {
+	// frames run half a window past each end, with silence beyond the file, so the
+	// first and last moments count fully. otherwise the window fades out the very
+	// start, where hits put their brightest content
+	for (let start = -size / 2; start < buffer.frames - size / 2; start += hop) {
 		for (let i = 0; i < size; i++) {
 			const at = start + i;
-			const mono = at < buffer.frames ? (buffer.left[at] + buffer.right[at]) / 2 : 0;
+			const mono = at >= 0 && at < buffer.frames ? (buffer.left[at] + buffer.right[at]) / 2 : 0;
 			re[i] = mono * window[i];
 			im[i] = 0;
 		}

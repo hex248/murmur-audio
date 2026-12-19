@@ -36,6 +36,26 @@ describe("analyze", () => {
 		expect(measure(sine(hz(1000))).brightness as number).toBeCloseTo(1000, -2);
 	});
 
+	test("brightness counts content right at the start of a file", () => {
+		// a bright click with its energy in the first few milliseconds
+		const click = noise()
+			.through(highpass(hz(4000)))
+			.shape(perc({ attack: ms(0.2), decay: ms(5) }));
+		const plain = measure(click, ms(30)).brightness as number;
+		// same sound with silence before it should measure about the same
+		const shifted = render(click, { duration: ms(73), limiter: false });
+		const delayed = {
+			...shifted,
+			left: new Float32Array(shifted.frames),
+			right: new Float32Array(shifted.frames),
+		};
+		delayed.left.set(shifted.left.subarray(0, shifted.frames - 2064), 2064);
+		delayed.right.set(shifted.right.subarray(0, shifted.frames - 2064), 2064);
+		const reference = analyze(delayed).brightness as number;
+		expect(plain).toBeGreaterThan(4000);
+		expect(Math.abs(plain - reference) / reference).toBeLessThan(0.1);
+	});
+
 	test("measures decay from the loudest moment", () => {
 		const a = measure(sine(hz(440)).shape(perc({ attack: ms(1), decay: ms(500) })));
 		expect(a.decay.db20).toBeCloseTo(0.167, 1);
