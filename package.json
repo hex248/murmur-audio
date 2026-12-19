@@ -37,7 +37,9 @@
 		"check": "biome check .",
 		"murmur": "bun src/cli.ts",
 		"prepublishOnly": "bun run typecheck && bun test && bun run build",
-		"examples": "bun run build && bun scripts/examples.ts"
+		"examples": "bun run build && bun scripts/examples.ts",
+		"site": "cd site && bun run dev",
+		"site:build": "cd site && bun run build"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.11",

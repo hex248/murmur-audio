@@ -110,6 +110,7 @@ bun run typecheck    # tsc
 bun run check        # biome
 bun run build        # compile to dist/
 bun run murmur ...   # run the cli from source
+bun run site         # the website, with live examples (install with: cd site && bun install)
 ```
 
 ## Licence

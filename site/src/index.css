@@ -1,0 +1,102 @@
+@import "tailwindcss";
+@import "@fontsource/geist-mono/400.css";
+@import "@fontsource/geist-mono/500.css";
+@import "@fontsource/geist-mono/700.css";
+
+@theme {
+	--color-lime: #b6ff3b;
+	--color-lime-soft: #b6ff3b33;
+	--color-lime-faint: #b6ff3b14;
+	--color-paper: #ededed;
+	--color-dim: #8a8a8a;
+	--color-ink: #000;
+	--color-red: #ff3b5c;
+	--font-mono: "Geist Mono", ui-monospace, monospace;
+}
+
+html,
+body {
+	background: #000;
+	color: var(--color-paper);
+	font-family: var(--font-mono);
+}
+
+::selection {
+	background: var(--color-lime);
+	color: #000;
+}
+
+/* film grain over everything: svg turbulence, jittered a few times a second */
+.grain {
+	pointer-events: none;
+	position: fixed;
+	inset: -50%;
+	z-index: 60;
+	opacity: 0.11;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+	animation: grain 0.6s steps(6) infinite;
+}
+
+@keyframes grain {
+	0% {
+		transform: translate(0, 0);
+	}
+	20% {
+		transform: translate(-3%, 2%);
+	}
+	40% {
+		transform: translate(2%, -4%);
+	}
+	60% {
+		transform: translate(-4%, -1%);
+	}
+	80% {
+		transform: translate(3%, 3%);
+	}
+	100% {
+		transform: translate(-1%, 4%);
+	}
+}
+
+/* range inputs: a lime track with a square thumb */
+input[type="range"] {
+	appearance: none;
+	background: transparent;
+	width: 100%;
+	height: 18px;
+	cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+	height: 2px;
+	background: linear-gradient(to right, var(--color-lime) var(--fill, 50%), #333 var(--fill, 50%));
+}
+input[type="range"]::-moz-range-track {
+	height: 2px;
+	background: linear-gradient(to right, var(--color-lime) var(--fill, 50%), #333 var(--fill, 50%));
+}
+input[type="range"]::-webkit-slider-thumb {
+	appearance: none;
+	width: 12px;
+	height: 12px;
+	margin-top: -5px;
+	background: var(--color-lime);
+	border: 2px solid #000;
+	box-shadow: 0 0 0 1px var(--color-lime);
+}
+input[type="range"]::-moz-range-thumb {
+	width: 10px;
+	height: 10px;
+	border-radius: 0;
+	background: var(--color-lime);
+	border: 2px solid #000;
+}
+input[type="range"]:focus-visible {
+	outline: 1px dashed var(--color-lime);
+	outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.grain {
+		animation: none;
+	}
+}

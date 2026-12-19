@@ -33,3 +33,7 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 
 # Finder (MacOS) folder config
 .DS_Store
+
+# blender scenes and draft renders are rebuilt by the scripts in brand/monster
+brand/monster/*.blend
+brand/monster/drafts

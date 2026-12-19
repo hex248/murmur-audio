@@ -129,5 +129,4 @@ export {
 	Rate,
 	seconds,
 } from "./units.ts";
-export { version } from "./version.ts";
 export { BIT_DEPTHS, type BitDepth, type DecodedWav, decodeWav, encodeWav } from "./wav.ts";

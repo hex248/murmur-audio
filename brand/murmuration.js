@@ -6,7 +6,7 @@ import bpy from 'bpy';
 import { assign, backdrop, camera, setup } from './lib.js';
 
 const background = params.background === undefined ? [0, 0, 0] : params.background;
-const birdColor = params.bird ?? [0.4793, 0.0467, 0.1329];
+const birdColor = params.bird ?? [0.4678, 1, 0.0437];
 const lightColor = params.light ?? null;
 const count = params.count ?? 3200;
 const pixels = params.size ?? 1024;

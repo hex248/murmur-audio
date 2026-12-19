@@ -38,3 +38,15 @@ Work on murmur. See `murmur.html` for decisions and API shape. Each task ends wi
 25. [x] **Starting later**: a `start` option for `perc()` and `adsr()`, and a way to shift any signal later in time, so multi-note sounds don't need `custom()` workarounds.
 26. [x] **Explain decay and silence in `llms.txt`**: decay is measured on 10 ms windows relative to the loudest window and is null unless the file runs past the crossing; trailing silence uses a fixed -60 dBFS threshold, so the two can disagree.
 27. [x] **Square width and DC offset**: a moving pulse width creates a DC offset. Fix it in the oscillator or document the highpass fix.
+
+## Website
+
+28. [x] **Lime logo**: re-render the icons in #B6FF3B.
+29. [x] **Monster drafts**: model three or four goofy lime monsters in Blender (baku) and pick one.
+30. [x] **Browser-safe library**: remove the disk read from the package entry so murmur runs in a browser.
+31. [x] **Site scaffold**: `site/` with Vite, React, TypeScript, Tailwind and Geist Mono; black, lime and noise.
+32. [x] **Live audio**: compile editable sound code in the browser, render with murmur in a worker, play one-shots on demand and soundscapes as loops.
+33. [x] **Controls and code**: sound list, controls generated from each sound's params, layer toggles, seed, and an editable highlighted code panel kept in sync.
+34. [x] **Monster**: rig the chosen design with an open-mouth shape key, export a GLB, and drive the mouth from the audio level.
+35. [x] **Rendering**: full-resolution three.js scene with the style guide's 3D materials and a single glow pass (no VHS or pixelation, by request).
+36. [x] **Polish**: responsive layout, loading states, accessibility, and checks in a browser.

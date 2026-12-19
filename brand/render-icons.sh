@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 mkdir -p icons
 
 session=murmur-icons
-light='"light":[0.8879,0.3864,0.5271]'
+light='"light":[0.7913,1,0.4793]'
 
 render() {
 	local size=$1 extra=$2
