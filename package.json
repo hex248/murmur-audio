@@ -3,6 +3,14 @@
 	"version": "0.2.0",
 	"description": "Synthesise sound effects and soundscapes from TypeScript files. Built for agents and humans.",
 	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/hex248/murmur-audio.git"
+	},
+	"homepage": "https://github.com/hex248/murmur-audio#readme",
+	"bugs": {
+		"url": "https://github.com/hex248/murmur-audio/issues"
+	},
 	"type": "module",
 	"bin": {
 		"murmur": "./dist/cli.js"
