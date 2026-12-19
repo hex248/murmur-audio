@@ -209,8 +209,9 @@ murmur never plays audio itself. To audition while editing, pass your own player
 - `peak` (dBFS): the limiter keeps it at or below -1
 - `loudness` (LUFS, ITU-R BS.1770): about -16 to -20 suits UI sounds and effects; -20 to -28 suits background ambience
 - `brightness`: spectral centroid in Hz. Higher sounds brighter or harsher; lowpass filters bring it down
-- `decay.db20/db40/db60`: seconds from the loudest moment until the level falls by that much (null if it never does)
-- `leadingSilence`, `trailingSilence`: dead air at either end; trim the duration if the end is long
+- `decay.db20/db40/db60`: measured on 10 ms windows. Seconds from the loudest window until a window is that many dB below it. It is null if the file ends first, so a sound cut off early reports null even though it was fading; render with a longer `--duration` to measure the full decay
+- `leadingSilence`, `trailingSilence`: dead air at either end, using a fixed threshold of -60 dBFS (absolute, not relative to the peak). Trim the duration if the end is long
+- The two can disagree: a sound peaking at -10 dBFS falls below -60 dBFS (silence) when it is only 50 dB down, before `db60` is reached. Use `trailingSilence` to choose a duration and `decay` to judge how long the sound rings
 - `stereoCorrelation`: 1 is mono, near 0 is wide, negative may cancel in mono
 - `warnings`: silence, clipping, DC offset, extreme loudness, dead air, phase problems
 
