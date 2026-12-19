@@ -9,8 +9,28 @@ export const shared = {
 
 const LIME = new THREE.Color(0.4678, 1, 0.0437);
 
-// wrapped diffuse from a fixed key light so nothing goes fully black, a rim term,
-// and emission brightest at the silhouette, pushing past 1.0 so it glows in the post pass
+/**
+ * Classic three-point lighting, in view space so it stays fixed to the camera:
+ * a key light front-left at about eye level, a softer fill from the front-right
+ * that lifts the key's shadows, and a back light from behind and above that
+ * edges the silhouette against the black. `light.x` is the front lighting,
+ * `light.y` the back light; both include a little wrap so nothing goes black.
+ */
+export const threePointLight = /* glsl */ `
+	vec2 threePointLight(vec3 n, vec3 view) {
+		vec3 key = normalize(vec3(-0.55, 0.2, 0.8));
+		vec3 fill = normalize(vec3(0.7, -0.05, 0.7));
+		vec3 back = normalize(vec3(0.25, 0.55, -0.8));
+		float keyLight = max(0.0, (dot(n, key) + 0.35) / 1.35);
+		float fillLight = max(0.0, (dot(n, fill) + 0.5) / 1.5);
+		// the back light only reaches surfaces turning away from the camera, so it reads as an edge
+		float edge = pow(1.0 - max(0.0, dot(n, view)), 2.0);
+		float backLight = max(0.0, dot(n, back) + 0.35) * edge;
+		return vec2(0.14 + keyLight * 0.75 + fillLight * 0.32, backLight);
+	}
+`;
+
+// three-point lighting, a back-light edge, and optional emission
 const vertex = /* glsl */ `
 	varying vec3 vNormal;
 	varying vec3 vView;
@@ -36,12 +56,9 @@ const fragment = /* glsl */ `
 	void main() {
 		vec3 n = normalize(vNormal);
 		if (!gl_FrontFacing) n = -n;
-		vec3 key = normalize(vec3(-0.45, 0.65, 0.6));
-		float wrap = 0.45;
-		float diffuse = max(0.0, (dot(n, key) + wrap) / (1.0 + wrap));
-		float rim = pow(1.0 - max(0.0, dot(n, normalize(vView))), 3.0);
-		vec3 color = uColor * (0.32 + 0.8 * diffuse);
-		color += uRim * rim * uRimStrength * (1.0 + uLevel * 0.5);
+		vec2 light = threePointLight(n, normalize(vView));
+		vec3 color = uColor * light.x;
+		color += uRim * light.y * uRimStrength * (1.0 + uLevel * 0.5);
 		color += uColor * uEmit;
 		color += uColor * uFlash * 0.35;
 		gl_FragColor = vec4(color, 1.0);
@@ -62,7 +79,7 @@ export function toon(options: ToonOptions): THREE.RawShaderMaterial {
 		options.rim instanceof THREE.Color ? options.rim : new THREE.Color(options.rim ?? 0xe6ffb8);
 	return new THREE.RawShaderMaterial({
 		vertexShader: `precision highp float;\nuniform mat4 modelViewMatrix;\nuniform mat4 projectionMatrix;\nuniform mat3 normalMatrix;\nattribute vec3 position;\nattribute vec3 normal;\n${vertex}`,
-		fragmentShader: `precision highp float;\n${fragment}`,
+		fragmentShader: `precision highp float;\n${threePointLight}\n${fragment}`,
 		uniforms: {
 			...shared,
 			uColor: { value: color },

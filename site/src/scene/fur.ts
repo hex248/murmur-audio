@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { shared } from "./materials.ts";
+import { shared, threePointLight } from "./materials.ts";
 
 const LAYERS = 24;
 
@@ -74,6 +74,8 @@ export function furShells(
 			varying vec3 vView;
 			varying float vHeight;
 
+			${threePointLight}
+
 			vec3 hash3(vec3 p) {
 				p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)));
 				return fract(sin(p) * 43758.5453);
@@ -91,13 +93,12 @@ export function furShells(
 				if (vHeight > strandLength || distance(fract(q), centre) > radius) discard;
 
 				vec3 n = normalize(vNormal);
-				vec3 key = normalize(vec3(-0.45, 0.65, 0.6));
-				float diffuse = max(0.0, (dot(n, key) + 0.5) / 1.5);
-				float rim = pow(1.0 - max(0.0, dot(n, normalize(vView))), 3.0);
+				vec2 light = threePointLight(n, normalize(vView));
 				// dark down at the roots, lighter and softer at the tips
 				float depth = mix(0.3, 1.0, vHeight);
-				vec3 color = mix(uColor, uTip, vHeight * vHeight * 0.6) * (0.3 + 0.8 * diffuse) * depth;
-				color += uTip * rim * vHeight * (0.3 + uLevel * 0.2);
+				vec3 color = mix(uColor, uTip, vHeight * vHeight * 0.6) * light.x * depth;
+				// the back light catches the fur tips around the outline
+				color += uTip * light.y * vHeight * (0.45 + uLevel * 0.2);
 				color += uColor * uFlash * 0.35;
 				gl_FragColor = vec4(color, 1.0);
 			}
