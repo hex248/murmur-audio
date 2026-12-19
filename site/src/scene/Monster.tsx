@@ -30,10 +30,11 @@ export function Monster() {
 				const name = (object.material as THREE.Material).name;
 				object.material = materials[name] ?? materials.Body;
 				object.frustumCulled = false;
-				// the head's vertex colour marks the inside of the mouth
+				// the head's vertex colour marks the inside of the mouth; the exporter gives the
+				// tongue a meaningless white one, which would darken it to black
 				const color = object.geometry.getAttribute("color");
 				if (color) {
-					object.geometry.setAttribute("inside", color);
+					if (object.material === materials.Body) object.geometry.setAttribute("inside", color);
 					object.geometry.deleteAttribute("color");
 				}
 			}
