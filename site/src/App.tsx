@@ -119,7 +119,6 @@ export function App() {
 					<div className="px-5 pt-5">
 						<p className="text-[11px] uppercase tracking-[0.25em] text-lime/70">now playing</p>
 						<h1 className="text-4xl font-bold text-lime mt-1">{engine.sound.id}</h1>
-						<p className="text-sm text-dim mt-1 max-w-md">{summary?.description ?? " "}</p>
 					</div>
 
 					<div className="relative flex-1 min-h-[300px]">
