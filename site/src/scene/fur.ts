@@ -46,8 +46,12 @@ export function furShells(
 
 			void main() {
 				vec3 world = (modelMatrix * vec4(position, 1.0)).xyz;
-				// fur thins to nothing around the eye and mouth so the face stays clear
-				float face = smoothstep(0.43, 0.62, distance(world, uEye)) * smoothstep(0.3, 0.46, distance(world, uMouth));
+				// fur gets shorter near the eye and mouth but never stops, so there's no bare skin
+				// around either; the mouth's zone is a wide, short oval that follows its shape
+				float eyeFur = mix(0.35, 1.0, smoothstep(0.44, 0.66, distance(world, uEye)));
+				vec3 fromMouth = (world - uMouth) * vec3(1.0, 2.2, 1.0);
+				float mouthFur = mix(0.3, 1.0, smoothstep(0.3, 0.46, length(fromMouth)));
+				float face = eyeFur * mouthFur;
 				float len = uLength * face * (1.0 + uLevel * 0.35);
 				vec3 p = position + normal * aLayer * len;
 				vec4 shell = modelMatrix * vec4(p, 1.0);

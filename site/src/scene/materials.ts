@@ -95,7 +95,7 @@ export function toon(options: ToonOptions): THREE.RawShaderMaterial {
 export function monsterMaterials(): Record<string, THREE.Material> {
 	return {
 		// the skin under the fur: dark, so gaps between strands read as depth
-		Body: toon({ color: LIME.clone().multiplyScalar(0.32), rimStrength: 0.2 }),
+		Body: toon({ color: LIME.clone().multiplyScalar(0.55), rimStrength: 0.2 }),
 		// kept just under full white so the eye reads clean without blooming
 		CWhite: toon({ color: 0xd9dccf, rim: 0xb6ff3b, rimStrength: 0.12 }),
 		CPupil: toon({ color: 0x050505, rim: 0x3a4d1a, rimStrength: 0.1 }),
