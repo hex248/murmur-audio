@@ -25,6 +25,23 @@ export {
 } from "./graph.ts";
 export { createRandom, deriveSeed, type Random } from "./random.ts";
 export {
+	bandpass,
+	type DelayOptions,
+	delay,
+	type FilterMode,
+	type FilterOptions,
+	type FmOptions,
+	fm,
+	highpass,
+	lowpass,
+	notch,
+	pan,
+	type ReverbOptions,
+	reverb,
+	type SaturateOptions,
+	saturate,
+} from "./signals/effects.ts";
+export {
 	type AdsrOptions,
 	adsr,
 	type ControlValue,

@@ -49,6 +49,11 @@ export class Signal<U extends SignalUnit = "audio"> {
 		return multiply(this, envelope);
 	}
 
+	/** place audio between left (-1) and right (1) */
+	pan(this: Signal<"audio">, position: AmountInput): Signal<"audio"> {
+		return new Signal(node("pan", [this.node, toAmount(position).node]), "audio");
+	}
+
 	/** multiply by a plain number, keeping the unit */
 	scale(factor: number): Signal<U> {
 		return multiply(this, constant(factor, "amount"));

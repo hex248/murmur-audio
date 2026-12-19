@@ -9,7 +9,7 @@ Version 1 of murmur. See `murmur.html` for decisions and API shape. Each task en
 5. [x] **WAV writer**: 16-bit, 24-bit and 32-bit float stereo output, tests against known headers.
 6. [x] **Sources**: sine, saw, square, triangle (band-limited), white, pink and brown noise, `custom()` escape hatch.
 7. [x] **Envelopes and modulation**: `perc`, ADSR, breakpoint envelopes, `drift`, LFOs, parameters that accept signals.
-8. [ ] **Filters and effects**: lowpass, highpass, bandpass, notch (state-variable), pan, delay, reverb (FDN), FM.
+8. [x] **Filters and effects**: lowpass, highpass, bandpass, notch (state-variable), pan, delay, reverb (FDN), FM, saturation.
 9. [ ] **`define()` and params**: typed params (`param.hz`, `param.seconds`, `param.amount`, `param.seed`, `param.perMinute`), defaults, ranges, validation, named layers, endless duration.
 10. [ ] **`scatter`**: randomised event scheduling with rate and per-event variation.
 11. [ ] **CLI `render` and `info`**: load a `.ts` sound, map params to flags, `--duration`, `--mute`, `--bits`, `--seed`, `--no-limiter`, `-o`.
