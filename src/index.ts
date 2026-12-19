@@ -82,6 +82,7 @@ export {
 	sweep,
 	type UnitOf,
 } from "./signals/modulation.ts";
+export { type PluckOptions, pluck } from "./signals/physical.ts";
 export {
 	type ScatterEvent,
 	type ScatterOptions,

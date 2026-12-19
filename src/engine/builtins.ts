@@ -12,6 +12,7 @@ import { granularProcessor } from "./processors/granular.ts";
 import { driftProcessor, envelopeProcessor, lfoProcessor } from "./processors/modulation.ts";
 import { noiseProcessor } from "./processors/noise.ts";
 import { oscillatorProcessor } from "./processors/oscillators.ts";
+import { pluckProcessor } from "./processors/physical.ts";
 import { scatterProcessor } from "./processors/scatter.ts";
 import type { ProcessorFactory, Registry } from "./types.ts";
 
@@ -36,6 +37,7 @@ const entries: [string, ProcessorFactory][] = [
 	["fm", fmProcessor],
 	["scatter", scatterProcessor],
 	["granular", granularProcessor],
+	["pluck", pluckProcessor],
 ];
 
 /** Processors for every node type murmur ships with. */
