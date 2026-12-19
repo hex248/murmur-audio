@@ -1,0 +1,212 @@
+import type { StereoBuffer } from "./buffer.ts";
+import { DEFAULT_SAMPLE_RATE } from "./context.ts";
+import { type RenderOptions, renderLayers } from "./engine/engine.ts";
+import type { LimiterOptions } from "./engine/limiter.ts";
+import type { Registry } from "./engine/types.ts";
+import type { Signal } from "./graph.ts";
+import {
+	formatRaw,
+	type Param,
+	type ParamKind,
+	type ParamSpecs,
+	type ParamValues,
+	resolveRaw,
+	toValue,
+} from "./params.ts";
+import type { Decibels, Duration } from "./units.ts";
+
+/** What `render` returns: one signal, or named layers that can be muted and adjusted. */
+export type RenderResult = Signal<"audio"> | Readonly<Record<string, Signal<"audio">>>;
+
+export interface DefineOptions<P extends ParamSpecs> {
+	name: string;
+	description?: string;
+	/** how long the sound lasts, or "endless" for soundscapes rendered to any length */
+	duration: Duration | "endless";
+	params?: P;
+	render: (params: ParamValues<P>) => RenderResult;
+}
+
+export interface SoundDefinition<P extends ParamSpecs = ParamSpecs> {
+	readonly kind: "murmur-sound";
+	readonly name: string;
+	readonly description?: string;
+	readonly duration: Duration | "endless";
+	readonly params: P;
+	// method syntax keeps definitions with specific params assignable to SoundDefinition
+	render(params: ParamValues<P>): RenderResult;
+}
+
+/** Declare a sound: its name, length and params at the top, and how to build it below. */
+export function define<P extends ParamSpecs = Record<never, Param>>(
+	options: DefineOptions<P>,
+): SoundDefinition<P> {
+	if (options.name.trim() === "") throw new Error("a sound needs a name");
+	const params = (options.params ?? {}) as P;
+	const seeds = Object.values(params).filter((spec) => spec.kind === "seed");
+	if (seeds.length > 1) throw new Error("a sound can declare at most one seed param");
+	return {
+		kind: "murmur-sound",
+		name: options.name,
+		description: options.description,
+		duration: options.duration,
+		params,
+		render: options.render,
+	};
+}
+
+export function isSoundDefinition(value: unknown): value is SoundDefinition {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		(value as SoundDefinition).kind === "murmur-sound"
+	);
+}
+
+export interface RenderSoundOptions {
+	/** param overrides: cli text, plain numbers in the param's unit, or unit values */
+	params?: Readonly<Record<string, unknown>>;
+	/** required for endless sounds, overrides the length of others */
+	duration?: Duration;
+	seed?: number;
+	sampleRate?: number;
+	/** layers to leave out */
+	mute?: readonly string[];
+	/** extra gain per layer */
+	layerGain?: Readonly<Record<string, Decibels>>;
+	limiter?: boolean | LimiterOptions;
+	registry?: Registry;
+}
+
+export interface RenderedSound {
+	buffer: StereoBuffer;
+	/** every layer the sound produced, including muted ones */
+	layers: string[];
+	/** resolved param values in their base units */
+	params: Record<string, number>;
+	seed: number;
+}
+
+/** Resolve params, build the graph and render it. */
+export function renderSound(
+	sound: SoundDefinition,
+	options: RenderSoundOptions = {},
+): RenderedSound {
+	const raw = resolveParams(sound, options.params, options.seed);
+	const layers = buildLayers(sound, raw);
+	const names = Object.keys(layers);
+
+	for (const name of [...(options.mute ?? []), ...Object.keys(options.layerGain ?? {})]) {
+		if (!names.includes(name)) {
+			throw new Error(`"${sound.name}" has no layer "${name}". Layers: ${names.join(", ")}`);
+		}
+	}
+
+	const active: Record<string, Signal<"audio">> = {};
+	for (const name of names) {
+		if (options.mute?.includes(name)) continue;
+		const gain = options.layerGain?.[name];
+		active[name] = gain === undefined ? layers[name] : layers[name].gain(gain);
+	}
+
+	const duration = options.duration ?? sound.duration;
+	if (duration === "endless") {
+		throw new Error(`"${sound.name}" is endless, so it needs a duration to render`);
+	}
+
+	const seed = seedOf(sound, raw);
+	const renderOptions: RenderOptions = {
+		duration,
+		seed,
+		sampleRate: options.sampleRate ?? DEFAULT_SAMPLE_RATE,
+		limiter: options.limiter,
+		registry: options.registry,
+	};
+	return { buffer: renderLayers(active, renderOptions), layers: names, params: raw, seed };
+}
+
+function resolveParams(
+	sound: SoundDefinition,
+	overrides: Readonly<Record<string, unknown>> = {},
+	seed: number | undefined,
+): Record<string, number> {
+	const names = Object.keys(sound.params);
+	for (const name of Object.keys(overrides)) {
+		if (!names.includes(name)) {
+			const known = names.length > 0 ? names.join(", ") : "none";
+			throw new Error(`"${sound.name}" has no param "${name}". Params: ${known}`);
+		}
+	}
+	const raw: Record<string, number> = {};
+	for (const [name, spec] of Object.entries(sound.params)) {
+		const override = spec.kind === "seed" && seed !== undefined ? seed : overrides[name];
+		raw[name] = override === undefined ? spec.default : resolveRaw(spec, override, name);
+	}
+	return raw;
+}
+
+function seedOf(sound: SoundDefinition, raw: Record<string, number>): number {
+	const name = Object.keys(sound.params).find((key) => sound.params[key].kind === "seed");
+	return name === undefined ? 0 : raw[name];
+}
+
+function buildLayers(
+	sound: SoundDefinition,
+	raw: Record<string, number>,
+): Record<string, Signal<"audio">> {
+	const values: Record<string, unknown> = {};
+	for (const [name, spec] of Object.entries(sound.params))
+		values[name] = toValue(spec.kind, raw[name]);
+	const result = sound.render(values as ParamValues<ParamSpecs>);
+
+	const layers: Record<string, unknown> = isSignal(result) ? { main: result } : { ...result };
+	if (Object.keys(layers).length === 0) throw new Error(`"${sound.name}" rendered no layers`);
+	for (const [name, layer] of Object.entries(layers)) {
+		if (!isSignal(layer) || layer.unit !== "audio") {
+			throw new TypeError(`layer "${name}" of "${sound.name}" is not an audio signal`);
+		}
+	}
+	return layers as Record<string, Signal<"audio">>;
+}
+
+function isSignal(value: unknown): value is Signal<"audio"> {
+	return typeof value === "object" && value !== null && "node" in value && "unit" in value;
+}
+
+export interface ParamInfo {
+	name: string;
+	kind: ParamKind;
+	default: string;
+	min?: string;
+	max?: string;
+	description?: string;
+}
+
+export interface SoundInfo {
+	name: string;
+	description?: string;
+	duration: string;
+	params: ParamInfo[];
+	layers: string[];
+}
+
+/** A summary of a sound for people and agents: params, ranges and layers. */
+export function describeSound(sound: SoundDefinition): SoundInfo {
+	const raw = resolveParams(sound, {}, undefined);
+	const params = Object.entries(sound.params).map(([name, spec]) => ({
+		name,
+		kind: spec.kind,
+		default: formatRaw(spec.kind, spec.default),
+		...(spec.min !== undefined && { min: formatRaw(spec.kind, spec.min) }),
+		...(spec.max !== undefined && { max: formatRaw(spec.kind, spec.max) }),
+		...(spec.description !== undefined && { description: spec.description }),
+	}));
+	return {
+		name: sound.name,
+		...(sound.description !== undefined && { description: sound.description }),
+		duration:
+			sound.duration === "endless" ? "endless" : formatRaw("seconds", sound.duration.seconds),
+		params,
+		layers: Object.keys(buildLayers(sound, raw)),
+	};
+}

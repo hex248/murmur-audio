@@ -119,7 +119,38 @@ export class Decibels {
 	}
 }
 
+/** How often something happens. Create with `perMinute()` or `perSecond()`. */
+export class Rate {
+	readonly unit = "rate";
+	readonly perSecond: number;
+
+	constructor(perSecond: number) {
+		assertFinite(perSecond, "rate");
+		if (perSecond < 0) throw new RangeError(`rate cannot be negative, got ${perSecond}`);
+		this.perSecond = perSecond;
+	}
+
+	get perMinute(): number {
+		return this.perSecond * 60;
+	}
+
+	/** average time between events */
+	get interval(): Duration {
+		return new Duration(this.perSecond > 0 ? 1 / this.perSecond : Number.MAX_VALUE);
+	}
+
+	times(factor: number): Rate {
+		return new Rate(this.perSecond * factor);
+	}
+
+	toString(): string {
+		return `${this.perMinute}/min`;
+	}
+}
+
 export const hz = (value: number): Frequency => new Frequency(value);
+export const perSecond = (value: number): Rate => new Rate(value);
+export const perMinute = (value: number): Rate => new Rate(value / 60);
 export const seconds = (value: number): Duration => new Duration(value);
 export const ms = (value: number): Duration => new Duration(value / 1000);
 export const db = (value: number): Decibels => new Decibels(value);

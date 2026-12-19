@@ -1,5 +1,18 @@
 export { createStereoBuffer, type StereoBuffer } from "./buffer.ts";
 export { createContext, type RenderContext, type RenderContextOptions } from "./context.ts";
+export {
+	type DefineOptions,
+	define,
+	describeSound,
+	isSoundDefinition,
+	type ParamInfo,
+	type RenderedSound,
+	type RenderResult,
+	type RenderSoundOptions,
+	renderSound,
+	type SoundDefinition,
+	type SoundInfo,
+} from "./define.ts";
 export { extendRegistry } from "./engine/builtins.ts";
 export { compile, type RenderOptions, render, renderLayers } from "./engine/engine.ts";
 export { type LimiterOptions, limit } from "./engine/limiter.ts";
@@ -23,6 +36,14 @@ export {
 	Signal,
 	type SignalUnit,
 } from "./graph.ts";
+export {
+	type Param,
+	type ParamKind,
+	type ParamOptions,
+	type ParamSpecs,
+	type ParamValues,
+	param,
+} from "./params.ts";
 export { createRandom, deriveSeed, type Random } from "./random.ts";
 export {
 	bandpass,
@@ -74,6 +95,17 @@ export {
 	square,
 	triangle,
 } from "./signals/sources.ts";
-export { Decibels, Duration, db, Frequency, hz, ms, seconds } from "./units.ts";
+export {
+	Decibels,
+	Duration,
+	db,
+	Frequency,
+	hz,
+	ms,
+	perMinute,
+	perSecond,
+	Rate,
+	seconds,
+} from "./units.ts";
 export { version } from "./version.ts";
 export { BIT_DEPTHS, type BitDepth, type DecodedWav, decodeWav, encodeWav } from "./wav.ts";
