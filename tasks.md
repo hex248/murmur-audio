@@ -35,6 +35,6 @@ Work on murmur. See `murmur.html` for decisions and API shape. Each task ends wi
 ## Feedback from the murmur-sfx agent
 
 24. [x] **Brightness on short hits**: pad the start of the audio before measuring the spectral centroid, so sounds that start with a hit (and files under 43 ms) aren't under-read.
-25. [ ] **Starting later**: a `start` option for `perc()` and `adsr()`, and a way to shift any signal later in time, so multi-note sounds don't need `custom()` workarounds.
+25. [x] **Starting later**: a `start` option for `perc()` and `adsr()`, and a way to shift any signal later in time, so multi-note sounds don't need `custom()` workarounds.
 26. [ ] **Explain decay and silence in `llms.txt`**: decay is measured on 10 ms windows relative to the loudest window and is null unless the file runs past the crossing; trailing silence uses a fixed -60 dBFS threshold, so the two can disagree.
 27. [ ] **Square width and DC offset**: a moving pulse width creates a DC offset. Fix it in the oscillator or document the highpass fix.

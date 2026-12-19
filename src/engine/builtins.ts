@@ -1,4 +1,9 @@
-import { constantProcessor, mixProcessor, multiplyProcessor } from "./processors/core.ts";
+import {
+	atProcessor,
+	constantProcessor,
+	mixProcessor,
+	multiplyProcessor,
+} from "./processors/core.ts";
 import { customProcessor } from "./processors/custom.ts";
 import {
 	delayProcessor,
@@ -25,6 +30,7 @@ const entries: [string, ProcessorFactory][] = [
 	["constant", constantProcessor],
 	["mix", mixProcessor],
 	["multiply", multiplyProcessor],
+	["at", atProcessor],
 	["sine", oscillatorProcessor],
 	["saw", oscillatorProcessor],
 	["square", oscillatorProcessor],

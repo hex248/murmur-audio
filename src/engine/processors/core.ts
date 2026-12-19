@@ -32,3 +32,25 @@ export const multiplyProcessor: ProcessorFactory = () => ({
 		}
 	},
 });
+
+/** Delays its input by a fixed time, so a signal starts later. */
+export const atProcessor: ProcessorFactory = (node, env) => {
+	const delay = Math.round((node.options.time as number) * env.ctx.sampleRate);
+	const size = delay + 1;
+	const left = new Float32Array(size);
+	const right = new Float32Array(size);
+	let write = 0;
+	return {
+		process(inputs, output, frames) {
+			const input = inputs[0];
+			for (let i = 0; i < frames; i++) {
+				left[write] = input.left[i];
+				right[write] = input.right[i];
+				const read = (write + 1) % size;
+				output.left[i] = left[read];
+				output.right[i] = right[read];
+				write = read;
+			}
+		},
+	};
+};

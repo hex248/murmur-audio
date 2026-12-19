@@ -42,6 +42,8 @@ function envelopeSignal<U extends "hz" | "seconds" | "amount">(
 }
 
 export interface PercOptions {
+	/** when the envelope begins, 0 unless set; silent before then */
+	start?: Duration;
 	/** rise time, 2 ms unless set */
 	attack?: Duration;
 	/** time to fade to -60 dB */
@@ -50,11 +52,12 @@ export interface PercOptions {
 
 /** A percussive envelope: a fast rise then an exponential fade. Use with `.shape()`. */
 export function perc(options: PercOptions): Signal<"amount"> {
-	const attack = (options.attack ?? ms(2)).seconds;
+	const start = options.start?.seconds ?? 0;
+	const attack = start + (options.attack ?? ms(2)).seconds;
 	const end = attack + options.decay.seconds;
 	return envelopeSignal(
 		[
-			{ time: 0, value: 0, curve: "linear" },
+			{ time: start, value: 0, curve: "linear" },
 			{ time: attack, value: 1, curve: "linear" },
 			{ time: end, value: 0.001, curve: "exponential" },
 			{ time: end + 0.001, value: 0, curve: "linear" },
@@ -64,26 +67,29 @@ export function perc(options: PercOptions): Signal<"amount"> {
 }
 
 export interface AdsrOptions {
+	/** when the envelope begins, 0 unless set; silent before then */
+	start?: Duration;
 	attack: Duration;
 	decay: Duration;
 	/** level held after the decay, from 0 to 1 */
 	sustain: number;
-	/** how long the note is held before release, counted from the start */
+	/** how long the note is held before release, counted from `start` */
 	hold: Duration;
 	release: Duration;
 }
 
 /** Attack, decay, sustain, release. */
 export function adsr(options: AdsrOptions): Signal<"amount"> {
-	const attack = options.attack.seconds;
+	const start = options.start?.seconds ?? 0;
+	const attack = start + options.attack.seconds;
 	const decayEnd = attack + options.decay.seconds;
-	const releaseStart = Math.max(decayEnd, options.hold.seconds);
+	const releaseStart = Math.max(decayEnd, start + options.hold.seconds);
 	const releaseEnd = releaseStart + options.release.seconds;
 	const sustain = Math.max(0, Math.min(1, options.sustain));
 	const fade: Curve = sustain > 0 ? "exponential" : "linear";
 	return envelopeSignal(
 		[
-			{ time: 0, value: 0, curve: "linear" },
+			{ time: start, value: 0, curve: "linear" },
 			{ time: attack, value: 1, curve: "linear" },
 			{ time: decayEnd, value: sustain, curve: fade },
 			{ time: releaseStart, value: sustain, curve: "linear" },

@@ -81,6 +81,7 @@ Every building block returns a `Signal`. Audio signals chain:
 - `.shape(envelope)` multiplies by an amount signal, usually `perc()` or `adsr()`
 - `.pan(position)` places it from -1 (left) to 1 (right), unity at 0
 - `.scale(n)` multiplies by a number and keeps the unit (works on control signals too)
+- `.at(time)` starts the signal later: silent until `time`, then the signal from its own beginning. Use it to sequence notes and parts
 - `mix(...signals)` sums audio signals
 
 Parameters marked "or signal" accept a fixed value or a control signal of the same unit, e.g. a filter cutoff can be `hz(800)` or `drift(hz(300), hz(900), {...})`.
@@ -102,8 +103,8 @@ Parameters marked "or signal" accept a fixed value or a control signal of the sa
 
 ## Envelopes and modulation
 
-- `perc({ attack?, decay })`: fast rise (2 ms unless set), exponential fade to -60 dB over `decay`. The standard shape for hits, plucks and blips
-- `adsr({ attack, decay, sustain, hold, release })`: sustain is 0 to 1, hold is when release starts
+- `perc({ start?, attack?, decay })`: fast rise (2 ms unless set), exponential fade to -60 dB over `decay`. The standard shape for hits, plucks and blips. `start` delays it, silent before
+- `adsr({ start?, attack, decay, sustain, hold, release })`: sustain is 0 to 1, hold is how long after `start` the release begins
 - `envelope([[time, value], ...], { curve? })`: breakpoints, holding the last value. Values may be numbers, frequencies or durations, and the signal takes that unit. `curve` is `"linear"` (default) or `"exponential"`
 - `sweep(from, to, duration, { curve? })`: glide, exponential unless set. `sine(sweep(hz(400), hz(1200), ms(30)))` makes a chirp
 - `lfo(rate, { min, max, shape?, phase? })`: repeating wave between min and max. Shapes are sine, triangle, square, saw. min/max may be numbers or frequencies
@@ -218,6 +219,8 @@ To compare layers, render with `--mute` and analyse each.
 ## Sound design notes
 
 - Short sounds: shape everything with `perc()` and keep attacks above about 0.5 ms to avoid clicks.
+- Several notes (chimes, success sounds, coins): build each note, then place it with `.at()`:
+  `mix(note(hz(880)), note(hz(1320)).at(ms(90)))`.
 - Metallic and bell sounds: sine partials at inharmonic ratios (2.76, 5.4, 8.93) with shorter decays for higher partials, or `fm()` with a non-integer ratio.
 - Impacts and explosions: a short noise crack, a low `sine(sweep(...))` thump, filtered `brown()` for body, then reverb.
 - Water and bubbles: `sine(sweep(low, high, short))` with a fast `perc()`.

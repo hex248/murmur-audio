@@ -108,3 +108,12 @@ describe("type safety", () => {
 		expect(cutoff.unit).toBe("hz");
 	});
 });
+
+describe("at", () => {
+	test("wraps the signal, or returns it unchanged at zero", () => {
+		const signal = source();
+		expect(signal.at(ms(0))).toBe(signal);
+		expect(signal.at(ms(10)).node.type).toBe("at");
+		expect(signal.at(ms(10)).unit).toBe("audio");
+	});
+});

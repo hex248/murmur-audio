@@ -54,6 +54,16 @@ export class Signal<U extends SignalUnit = "audio"> {
 		return new Signal(node("pan", [this.node, toAmount(position).node]), "audio");
 	}
 
+	/**
+	 * Start this signal later: silence (or zero) until `time`, then the signal from
+	 * its own beginning. Use it to place the notes of a melody or the parts of a sound.
+	 */
+	at(time: Duration): Signal<U> {
+		if (!(time.seconds >= 0)) throw new RangeError("a signal can't start before 0");
+		if (time.seconds === 0) return this;
+		return new Signal(node("at", [this.node], { time: time.seconds }), this.unit);
+	}
+
 	/** multiply by a plain number, keeping the unit */
 	scale(factor: number): Signal<U> {
 		return multiply(this, constant(factor, "amount"));
