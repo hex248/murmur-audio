@@ -4,7 +4,7 @@ Version 1 of murmur. See `murmur.html` for decisions and API shape. Each task en
 
 1. [x] **Project setup**: git repo, `package.json` (`murmur-audio`, MIT, `bin: murmur`), TypeScript config, Biome, `bun test`, source layout, licence file.
 2. [x] **Units**: `hz()`, `ms()`, `seconds()`, `db()` as typed values with in-unit arithmetic (`times`, `plus`), conversions, tests.
-3. [ ] **Graph core**: signal node type, stereo frames, `.through()`, `.gain()`, `.shape()`, `mix()`, render context (sample rate, seeded RNG, time), separation of graph description from engine.
+3. [x] **Graph core**: signal node type, stereo frames, `.through()`, `.gain()`, `.shape()`, `mix()`, render context (sample rate, seeded RNG, time), separation of graph description from engine.
 4. [ ] **Offline engine**: render a graph to stereo 32-bit float buffers in blocks, master safety limiter (on by default).
 5. [ ] **WAV writer**: 16-bit, 24-bit and 32-bit float stereo output, tests against known headers.
 6. [ ] **Sources**: sine, saw, square, triangle (band-limited), white, pink and brown noise, `custom()` escape hatch.
