@@ -46,9 +46,10 @@ Requires Bun, or Node 22.18 or later (Node runs `.ts` sound files directly).
 ## Features
 
 - **Sources:** sine, saw, square, triangle (band-limited), white, pink and brown noise, two-operator FM, and `custom()` for writing a signal one sample at a time.
+- **Physical models:** plucked strings, and struck wood, metal, glass, stone and drum skins from modal synthesis.
 - **Shaping:** `perc`, `adsr` and breakpoint envelopes, sweeps, LFOs, and `drift` for smooth random movement.
-- **Effects:** lowpass, highpass, bandpass and notch filters, delay, reverb, saturation and panning. Any parameter can be fixed or driven by another signal.
-- **Soundscapes:** `scatter` plays events at random moments with per-event variation. Named layers can be muted or rebalanced from the CLI. Endless sounds render to any length.
+- **Effects:** lowpass, highpass, bandpass and notch filters, delay, reverb, saturation, panning and granular synthesis. Any parameter can be fixed or driven by another signal.
+- **Soundscapes:** `scatter` plays events at random moments with per-event variation. Named layers can be muted or rebalanced from the CLI. Endless sounds render to any length, or as seamless loops with `--loop`.
 - **Typed units:** `hz()`, `ms()`, `seconds()`, `db()` and `perMinute()`, so a frequency can't end up where a duration belongs.
 - **Reproducible:** the same seed always renders the same file.
 - **Safe output:** a lookahead limiter keeps peaks at -1 dBFS unless you turn it off.
@@ -58,6 +59,7 @@ Requires Bun, or Node 22.18 or later (Node runs `.ts` sound files directly).
 
 ```sh
 murmur render rain.ts --duration 60 --intensity 0.8 --mute plinks --layer rumble=-6 -o storm.wav
+murmur render wind-chimes.ts --duration 30 --loop      # seamless loop for a game or app
 ```
 
 Every param in a sound becomes a flag. camelCase names become kebab-case, so `dripRate` is `--drip-rate`. Values accept units, e.g. `1.2khz`, `800ms`, `-6db`, `0.5/s`. Run `murmur render --help` for every option.
@@ -93,7 +95,7 @@ The package ships [`llms.txt`](./llms.txt), a complete guide to writing sounds: 
 
 ## Examples
 
-[`examples/`](./examples) has a ding, a water droplet, a gunshot, a layered explosion and an endless rain soundscape. Render them all with `bun run examples`.
+[`examples/`](./examples) has a ding, a water droplet, a gunshot, a layered explosion, an endless rain soundscape, wind chimes and a granular shimmer. Render them all with `bun run examples`.
 
 ## Development
 

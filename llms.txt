@@ -119,6 +119,36 @@ Effects are functions used with `.through()`. You can write your own: any `(inpu
 - `saturate({ drive?, mix? })`: warm soft clipping; drive is `Decibels`
 - `pan(position)`: same as `.pan()`
 
+## Granular
+
+`granular({ size?, density?, position?, scatter?, pitch?, pitchSpread?, spread?, mix? })` is an effect that replays its input as a cloud of short, overlapping grains. Use it to smear, thicken or shimmer any source.
+
+- `size`: grain length (60 ms unless set). Shorter is grainier, longer is smoother
+- `density`: grains per second as a `Rate`, e.g. `perSecond(40)` (30 unless set)
+- `position` and `scatter`: how far back in the input grains start reading, plus a random extra amount (100 ms each unless set). More scatter smears the sound in time
+- `pitch`: grain playback speed; 2 is an octave up. `pitchSpread` adds random detune per grain, e.g. 0.005
+- `spread`: random stereo placement per grain, 0 to 1
+- `mix`: dry/wet balance (1 unless set)
+
+```ts
+pluck(hz(330)).through(granular({ pitch: 2, scatter: ms(600), spread: 1 }))   // octave shimmer
+```
+
+## Physical models
+
+- `pluck(freq, { decay?, brightness?, pick? })`: a plucked string (Karplus-Strong). `freq` is a fixed `Frequency`. `decay` is the time to -60 dB (2 s unless set), `brightness` 0 (dull) to 1 (metallic), `pick` 0 to 0.5 (pluck position: near 0 twangy, 0.5 hollow). Accurate tuning up to a few kHz; each seed gives a slightly different pluck
+- `strike({ frequency, material, hardness?, ring? })`: hit an object. `material` is `"wood"`, `"metal"`, `"glass"`, `"stone"` or `"membrane"` (a drum skin). `hardness` 0 (soft mallet, dull) to 1 (hard hammer, bright). `ring` multiplies how long it rings. Levels are consistent across materials and pitches, peaking between about -10 and -2 dBFS
+- `resonate({ frequency, modes })`: an effect that rings its input through resonant modes, each `{ ratio, decay, gain }`. Feed it something short. `materials.metal` and the others are ready-made mode lists you can copy and edit
+- `impulse({ at?, level? })`: a single-sample click, the simplest thing to feed `resonate()`
+
+```ts
+const knock = strike({ frequency: hz(180), material: "wood", hardness: 0.7 });
+const bowl = impulse().through(resonate({ frequency: hz(220), modes: [
+  { ratio: 1, decay: seconds(4), gain: 1 },
+  { ratio: 2.71, decay: seconds(2.5), gain: 0.5 },
+] }));
+```
+
 ## Scatter
 
 `scatter(source, { rate, vary?, length?, maxVoices? })` plays a sound at random moments, at an average rate. Use it for rain drops, footsteps, crackle and debris.
@@ -191,6 +221,8 @@ To compare layers, render with `--mute` and analyse each.
 - Metallic and bell sounds: sine partials at inharmonic ratios (2.76, 5.4, 8.93) with shorter decays for higher partials, or `fm()` with a non-integer ratio.
 - Impacts and explosions: a short noise crack, a low `sine(sweep(...))` thump, filtered `brown()` for body, then reverb.
 - Water and bubbles: `sine(sweep(low, high, short))` with a fast `perc()`.
+- Knocks, taps and clanks: `strike()` with a material; scatter strikes with random pitch for footsteps, rattles or chimes.
+- Strings and plucks: `pluck()`; run it through `granular()` or `reverb()` for pads and shimmer.
 - Ambience: keep beds smooth and featureless (filtered noise moved by `drift()`), put detail in `scatter()` layers, and give each layer its own frequency range.
 - Brightness: put a lowpass on noise layers; raw white noise is harsh.
 - Level: build at sensible levels with `db()`; `murmur analysis` shows whether the limiter is working hard (peak pinned at -1 dBFS with high loudness).
@@ -210,4 +242,4 @@ Lower level: `render(signal, { duration })` and `renderLayers({ ... }, { duratio
 
 ## Examples
 
-The package ships `examples/`: `ding.ts`, `droplet.ts`, `gunshot.ts`, `explosion.ts` (layered, with scatter) and `rain.ts` (endless soundscape). Read them as templates.
+The package ships `examples/`: `ding.ts`, `droplet.ts`, `gunshot.ts`, `explosion.ts` (layered, with scatter), `rain.ts` (endless soundscape), `wind-chimes.ts` (scattered `strike()` chimes, loops well) and `shimmer.ts` (`pluck()` through `granular()`). Read them as templates.

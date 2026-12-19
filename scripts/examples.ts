@@ -10,9 +10,6 @@ const examples = join(root, "examples");
 const out = join(examples, "out");
 mkdirSync(out, { recursive: true });
 
-// endless sounds need a length
-const durations: Record<string, string> = { rain: "20" };
-
 const run = (args: string[]) => {
 	const result = spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
 	if (result.status !== 0) {
@@ -27,7 +24,8 @@ for (const file of readdirSync(examples)
 	.sort()) {
 	const name = basename(file, ".ts");
 	const wav = join(out, `${name}.wav`);
-	const duration = durations[name];
-	run(["render", join(examples, file), "-o", wav, ...(duration ? ["--duration", duration] : [])]);
+	// endless sounds need a length
+	const endless = JSON.parse(run(["info", join(examples, file), "--json"])).duration === "endless";
+	run(["render", join(examples, file), "-o", wav, ...(endless ? ["--duration", "20"] : [])]);
 	console.log(`${run(["analysis", wav])}\n`);
 }
