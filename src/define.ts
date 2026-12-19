@@ -2,6 +2,7 @@ import type { StereoBuffer } from "./buffer.ts";
 import { DEFAULT_SAMPLE_RATE } from "./context.ts";
 import { type RenderOptions, renderLayers } from "./engine/engine.ts";
 import type { LimiterOptions } from "./engine/limiter.ts";
+import { foldLoop, limitLoop } from "./engine/loop.ts";
 import type { Registry } from "./engine/types.ts";
 import type { Signal } from "./graph.ts";
 import {
@@ -13,7 +14,7 @@ import {
 	resolveRaw,
 	toValue,
 } from "./params.ts";
-import type { Decibels, Duration } from "./units.ts";
+import { type Decibels, type Duration, seconds } from "./units.ts";
 
 /**
  * How long a sound lasts: fixed, "endless" (rendered to any length with a
@@ -85,7 +86,16 @@ export interface RenderSoundOptions {
 	/** extra gain per layer */
 	layerGain?: Readonly<Record<string, Decibels>>;
 	limiter?: boolean | LimiterOptions;
+	/** render a seamless loop of the duration */
+	loop?: boolean | LoopOptions;
 	registry?: Registry;
+}
+
+export interface LoopOptions {
+	/** overlap blended across the seam; a quarter of the loop, at most 2 s, unless set */
+	crossfade?: Duration;
+	/** audio rendered and thrown away first so reverbs and drifting layers settle; 2 s for endless sounds, none otherwise, unless set */
+	preroll?: Duration;
 }
 
 export interface RenderedSound {
@@ -125,14 +135,38 @@ export function renderSound(
 	}
 
 	const seed = seedOf(sound, raw);
+	const sampleRate = options.sampleRate ?? DEFAULT_SAMPLE_RATE;
 	const renderOptions: RenderOptions = {
 		duration,
 		seed,
-		sampleRate: options.sampleRate ?? DEFAULT_SAMPLE_RATE,
+		sampleRate,
 		limiter: options.limiter,
 		registry: options.registry,
 	};
-	return { buffer: renderLayers(active, renderOptions), layers: names, params: raw, seed };
+	const result = { layers: names, params: raw, seed };
+
+	if (!options.loop) return { ...result, buffer: renderLayers(active, renderOptions) };
+
+	const loop = options.loop === true ? {} : options.loop;
+	const frames = duration.samples(sampleRate);
+	const crossfade = Math.min(
+		frames,
+		loop.crossfade?.samples(sampleRate) ?? Math.min(frames / 4, 2 * sampleRate),
+	);
+	const fade = Math.round(crossfade);
+	const preroll = (loop.preroll ?? seconds(sound.duration === "endless" ? 2 : 0)).samples(
+		sampleRate,
+	);
+	const source = renderLayers(active, {
+		...renderOptions,
+		duration: seconds((preroll + frames + fade) / sampleRate),
+		limiter: false,
+	});
+	const buffer = foldLoop(source, frames, fade, preroll);
+	if (options.limiter !== false) {
+		limitLoop(buffer, typeof options.limiter === "object" ? options.limiter : {});
+	}
+	return { ...result, buffer };
 }
 
 function resolveParams(

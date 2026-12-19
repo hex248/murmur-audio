@@ -1,5 +1,5 @@
 /** Flags that never take a value. */
-const BOOLEAN_FLAGS = new Set(["watch", "no-limiter", "json", "help", "version"]);
+const BOOLEAN_FLAGS = new Set(["watch", "no-limiter", "loop", "json", "help", "version"]);
 
 const SHORT_NAMES: Record<string, string> = { o: "out", h: "help", v: "version" };
 

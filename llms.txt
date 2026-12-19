@@ -160,6 +160,9 @@ murmur render <sound.ts> [options] [--<param> <value>...]
   --mute <layer>          repeat or comma-separate for more
   --layer <name>=<dB>     e.g. --layer rain=-6
   --no-limiter            turn off the safety limiter (on by default, ceiling -1 dBFS)
+  --loop                  seamless loop of the duration (endless sounds skip 2 s first so they settle)
+  --crossfade <time>      with --loop, overlap blended across the seam
+  --preroll <time>        with --loop, audio skipped before the loop starts
   --watch                 re-render when files in the sound's folder change
   --exec <command>        with --watch, run after each render; {file} is the WAV path
   --json

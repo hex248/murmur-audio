@@ -109,6 +109,16 @@ describe("render", () => {
 		expect(errors[1]).toContain('no layer "nope"');
 	});
 
+	test("renders seamless loops", async () => {
+		const out = join(dir, "loop.wav");
+		const args = ["render", fixture("layers.ts"), "-o", out, "--duration", "1", "--json"];
+		expect(await run([...args, "--loop", "--crossfade", "200ms", "--preroll", "0"])).toBe(0);
+		expect(JSON.parse(logs[0]).loop).toBe(true);
+		expect(decodeWav(readFileSync(out)).buffer.frames).toBe(48000);
+		expect(await run([...args, "--crossfade", "200ms"])).toBe(1);
+		expect(errors[0]).toContain("only work with --loop");
+	});
+
 	test("defaults the output name to the sound name", async () => {
 		const cwd = process.cwd();
 		process.chdir(dir);

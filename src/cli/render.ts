@@ -17,6 +17,8 @@ const RENDER_OPTIONS = new Set([
 	"mute",
 	"layer",
 	"exec",
+	"crossfade",
+	"preroll",
 ]);
 
 export interface RenderSettings {
@@ -37,6 +39,9 @@ Options:
   --mute <layer>          leave a layer out; repeat or comma-separate for more
   --layer <name>=<dB>     change a layer's level, e.g. --layer rain=-6
   --no-limiter            turn off the safety limiter
+  --loop                  render a seamless loop of the duration
+  --crossfade <time>      with --loop, overlap blended across the seam (a quarter of the loop, at most 2 s)
+  --preroll <time>        with --loop, audio skipped first so the sound settles (2 s for endless sounds)
   --watch                 re-render whenever the sound's folder changes
   --exec <command>        with --watch, run after each render, e.g. --exec "pw-play {file}";
                           {file} is the WAV path, appended if left out
@@ -96,12 +101,22 @@ export function settingsFor(
 	const mute = (args.options.get("mute") ?? [])
 		.flatMap((value) => value.split(","))
 		.filter(Boolean);
+	const crossfadeText = single(args, "crossfade");
+	const prerollText = single(args, "preroll");
+	if (!args.flags.has("loop") && (crossfadeText !== undefined || prerollText !== undefined)) {
+		throw new Error("--crossfade and --preroll only work with --loop");
+	}
+	const loop = args.flags.has("loop") && {
+		...(crossfadeText !== undefined && { crossfade: seconds(parseRaw("seconds", crossfadeText)) }),
+		...(prerollText !== undefined && { preroll: seconds(parseRaw("seconds", prerollText)) }),
+	};
 
 	const options: RenderSoundOptions = {
 		params,
 		mute,
 		layerGain: parseLayerGains(args.options.get("layer") ?? []),
 		limiter: !args.flags.has("no-limiter"),
+		loop,
 		...(durationText !== undefined && { duration: seconds(parseRaw("seconds", durationText)) }),
 		...(seedText !== undefined && { seed: parseSeed(seedText) }),
 		...(sampleRateText !== undefined && { sampleRate: parseRaw("hz", sampleRateText) }),
@@ -120,6 +135,7 @@ export interface RenderSummary {
 	seed: number;
 	layers: string[];
 	muted: string[];
+	loop: boolean;
 	params: Record<string, number>;
 }
 
@@ -142,6 +158,7 @@ export async function renderFile(
 		seed: result.seed,
 		layers: result.layers,
 		muted: [...(settings.options.mute ?? [])],
+		loop: Boolean(settings.options.loop),
 		params: result.params,
 	};
 }
@@ -151,7 +168,7 @@ export function formatSummary(summary: RenderSummary): string {
 		summary.layers.length > 1 || summary.layers[0] !== "main"
 			? `\nlayers: ${summary.layers.map((l) => (summary.muted.includes(l) ? `${l} (muted)` : l)).join(", ")}`
 			: "";
-	return `wrote ${summary.file} (${summary.duration.toFixed(2)} s, ${summary.sampleRate / 1000} kHz, ${summary.bits}-bit, stereo, seed ${summary.seed})${layers}`;
+	return `wrote ${summary.file} (${summary.duration.toFixed(2)} s, ${summary.sampleRate / 1000} kHz, ${summary.bits}-bit, stereo, seed ${summary.seed}${summary.loop ? ", seamless loop" : ""})${layers}`;
 }
 
 export async function renderCommand(args: ParsedArgs): Promise<number> {
