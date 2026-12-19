@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { analysisCommand } from "./cli/analysis.ts";
 import { parseArgs } from "./cli/args.ts";
 import { infoCommand } from "./cli/info.ts";
 import { renderCommand } from "./cli/render.ts";
@@ -22,6 +23,7 @@ Options:
 const commands: Record<string, (args: ReturnType<typeof parseArgs>) => Promise<number>> = {
 	render: renderCommand,
 	info: infoCommand,
+	analysis: analysisCommand,
 };
 
 export async function run(argv: string[]): Promise<number> {

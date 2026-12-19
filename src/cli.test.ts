@@ -145,6 +145,27 @@ describe("info", () => {
 	});
 });
 
+describe("analysis", () => {
+	test("measures rendered files, as text or json", async () => {
+		const out = join(dir, "tone.wav");
+		await run(["render", fixture("tone.ts"), "-o", out]);
+		expect(await run(["analysis", out])).toBe(0);
+		expect(logs[1]).toContain("loudness");
+		expect(logs[1]).toContain("LUFS");
+		expect(await run(["analysis", out, "--json"])).toBe(0);
+		const result = JSON.parse(logs[2]);
+		expect(result.peak).toBeLessThanOrEqual(-1 + 1e-3);
+		expect(result.brightness).toBeCloseTo(440, -2);
+	});
+
+	test("fails clearly on missing or invalid files", async () => {
+		expect(await run(["analysis", join(dir, "missing.wav")])).toBe(1);
+		expect(errors[0]).toContain("could not read");
+		expect(await run(["analysis", fixture("tone.ts")])).toBe(1);
+		expect(errors[1]).toContain("not a WAV");
+	});
+});
+
 describe("parseArgs", () => {
 	test("handles values, equals, flags, negatives and repeats", () => {
 		const args = parseArgs([

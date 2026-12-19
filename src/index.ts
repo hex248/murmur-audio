@@ -1,3 +1,4 @@
+export { type Analysis, analyze, type DecayTimes } from "./analysis.ts";
 export { createStereoBuffer, type StereoBuffer } from "./buffer.ts";
 export { createContext, type RenderContext, type RenderContextOptions } from "./context.ts";
 export {
