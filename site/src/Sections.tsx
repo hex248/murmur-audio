@@ -1,15 +1,15 @@
 const STEPS = [
 	{
 		title: "write",
-		body: "A sound is a TypeScript file. Typed params sit at the top; the sound is built below them from oscillators, noise, envelopes, filters and effects.",
+		body: "TypeScript files represent sound. Typed params sit at the top, and the sound is built below from oscillators, noise, envelopes, filters, and effects.",
 	},
 	{
 		title: "render",
-		body: "The CLI renders it to a WAV. Every param is a flag. Endless soundscapes render to any length, or as a seamless loop.",
+		body: "The murmur CLI renders your .ts file to WAV. Each param can be controlled with a flag. You can render an endless soundscape at any length, and as a seamless loop.",
 	},
 	{
 		title: "check",
-		body: "Agents can't hear, so murmur measures: loudness, peak, brightness, decay, and warnings for clipping, silence and phase problems.",
+		body: "Obviously, agents cannot hear things. That's why murmur can measure the sound and report back to the agent. Loudness, peak, brightness, decay, and warnings for clipping are all provided by murmur analysis.",
 	},
 ];
 
