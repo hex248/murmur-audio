@@ -1,7 +1,7 @@
 @import "tailwindcss";
-@import "@fontsource/geist-mono/400.css";
-@import "@fontsource/geist-mono/500.css";
-@import "@fontsource/geist-mono/700.css";
+@import "@fontsource/commit-mono/400.css";
+@import "@fontsource/commit-mono/500.css";
+@import "@fontsource/commit-mono/700.css";
 
 @theme {
 	--color-lime: #b6ff3b;
@@ -11,7 +11,7 @@
 	--color-dim: #8a8a8a;
 	--color-ink: #000;
 	--color-red: #ff3b5c;
-	--font-mono: "Geist Mono", ui-monospace, monospace;
+	--font-mono: "Commit Mono", ui-monospace, monospace;
 }
 
 html,
