@@ -1,6 +1,6 @@
 # Tasks
 
-Version 1 of murmur. See `murmur.html` for decisions and API shape. Each task ends with a commit.
+Work on murmur. See `murmur.html` for decisions and API shape. Each task ends with a commit.
 
 1. [x] **Project setup**: git repo, `package.json` (`murmur-audio`, MIT, `bin: murmur`), TypeScript config, Biome, `bun test`, source layout, licence file.
 2. [x] **Units**: `hz()`, `ms()`, `seconds()`, `db()` as typed values with in-unit arithmetic (`times`, `plus`), conversions, tests.
@@ -17,3 +17,17 @@ Version 1 of murmur. See `murmur.html` for decisions and API shape. Each task en
 13. [x] **CLI `analysis`**: peak, loudness (LUFS), clipping, silence, brightness (spectral centroid) and decay time for a WAV.
 14. [x] **Examples**: ambient rain, ding, explosion, gunshot, water droplet. Render each and check with `analysis`.
 15. [x] **Docs**: `llms.txt`, README usage, verify Node 22.18+ and Bun both run the CLI.
+
+## Version 1 fixes
+
+16. [ ] **Cleaner `info` ranges**: only show ranges the sound declares, not the implicit non-negative minimum for frequencies, durations and rates.
+17. [ ] **Param-driven durations**: `duration` can be a function of params, so changing e.g. a reverb tail doesn't need `--duration`. Update examples to use it.
+18. [ ] **Click-free scatter voices**: fade events out at their length cut and when the voice limit steals the oldest.
+
+## Version 2
+
+19. [ ] **`--loop`**: render seamless loops with a pre-roll and an equal-power crossfade at the seam.
+20. [ ] **Granular synthesis**: a `granular()` effect that plays overlapping windowed grains from its input, with size, density, position, scatter, pitch and stereo spread.
+21. [ ] **Plucked strings**: `pluck()` using extended Karplus-Strong with tuning, brightness and decay.
+22. [ ] **Impact models**: `impulse()`, a modal `resonate()` effect, and `strike()` with wood, metal, glass, stone and membrane materials.
+23. [ ] **Docs and examples**: document the new features in `llms.txt` and the README, and add examples that use them.
