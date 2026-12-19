@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Suspense, useEffect, useMemo } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { Engine } from "../useEngine.ts";
 import { glowMaterial } from "./glow.ts";
@@ -54,10 +54,22 @@ function GlowPass() {
 }
 
 export function Stage({ engine }: { engine: Engine }) {
+	// stop drawing when the stage is scrolled out of view
+	const container = useRef<HTMLDivElement>(null);
+	const [visible, setVisible] = useState(true);
+	useEffect(() => {
+		const element = container.current;
+		if (!element) return;
+		const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, []);
+
 	return (
-		<div className="absolute inset-0">
+		<div ref={container} className="absolute inset-0">
 			<Canvas
-				dpr={[1, 2]}
+				frameloop={visible ? "always" : "never"}
+				dpr={[1, 1.5]}
 				flat
 				linear
 				gl={{ antialias: false, alpha: false }}

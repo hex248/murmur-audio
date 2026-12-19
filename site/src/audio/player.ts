@@ -37,7 +37,14 @@ export class Player {
 			this.master.gain.setTargetAtTime(volume, this.ctx.currentTime, 0.02);
 	}
 
-	play(left: Float32Array, right: Float32Array, sampleRate: number, loop: boolean): void {
+	/** fade: how long the previous sound takes to hand over, quick unless set */
+	play(
+		left: Float32Array,
+		right: Float32Array,
+		sampleRate: number,
+		loop: boolean,
+		fade = 0.03,
+	): void {
 		const { ctx, master } = this;
 		if (!ctx || !master) return;
 		const buffer = ctx.createBuffer(2, left.length, sampleRate);
@@ -50,8 +57,7 @@ export class Player {
 		const gain = ctx.createGain();
 		source.connect(gain).connect(master);
 
-		// loops fade into each other; one-shots cut the previous sound quickly
-		const fade = loop ? 0.6 : 0.03;
+		// loops fade in over the handover; one-shots start at full level
 		const now = ctx.currentTime;
 		gain.gain.setValueAtTime(loop ? 0 : 1, now);
 		if (loop) gain.gain.linearRampToValueAtTime(1, now + fade);

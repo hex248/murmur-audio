@@ -26,6 +26,18 @@ function literal(helper: string, raw: number): string {
 	}
 }
 
+/**
+ * Read a param's current value straight from the code, in its base unit. The
+ * controls use this so they follow the code instantly rather than waiting for
+ * the next render. Returns undefined when the value isn't a plain number.
+ */
+export function readParamFromCode(code: string, name: string): number | undefined {
+	const match = code.match(paramPattern(name));
+	if (!match || match[3] === undefined) return undefined;
+	const value = Number(match[3]);
+	return match[2] === "ms" ? value / 1000 : value;
+}
+
 /** Rewrite one param's default value in the code, leaving everything else as it is. */
 export function setParamInCode(code: string, name: string, raw: number): string {
 	return code.replace(

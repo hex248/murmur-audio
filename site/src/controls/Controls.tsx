@@ -1,5 +1,5 @@
 import type { ParamControl } from "../audio/protocol.ts";
-import { formatValue, sliderRange } from "../code/params.ts";
+import { formatValue, readParamFromCode, sliderRange } from "../code/params.ts";
 import { sounds } from "../sounds.ts";
 import type { Engine } from "../useEngine.ts";
 
@@ -47,9 +47,14 @@ function Slider({ param, onChange }: { param: ParamControl; onChange: (value: nu
 }
 
 export function Controls({ engine }: { engine: Engine }) {
-	const { summary, sound } = engine;
-	const params = summary?.params.filter((p) => p.kind !== "seed") ?? [];
-	const seed = summary?.params.find((p) => p.kind === "seed");
+	const { summary, sound, code } = engine;
+	// kinds and ranges come from the last render; values come from the code, so they move at once
+	const live = (summary?.params ?? []).map((p) => ({
+		...p,
+		value: readParamFromCode(code, p.name) ?? p.value,
+	}));
+	const params = live.filter((p) => p.kind !== "seed");
+	const seed = live.find((p) => p.kind === "seed");
 
 	return (
 		<div className="flex flex-col gap-8">

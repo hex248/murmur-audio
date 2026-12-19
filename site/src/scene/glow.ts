@@ -38,9 +38,9 @@ export function glowMaterial(): THREE.ShaderMaterial {
 				float total = 0.0;
 				float spin = hash(gl_FragCoord.xy + fract(uTime)) * 6.2831;
 				float radius = uResolution.y * 0.035;
-				for (int i = 0; i < 32; i++) {
+				for (int i = 0; i < 24; i++) {
 					float f = float(i) + 0.5;
-					float r = sqrt(f / 32.0);
+					float r = sqrt(f / 24.0);
 					float a = f * 2.39996 + spin;
 					vec2 tap = vUv + vec2(cos(a), sin(a)) * r * radius / uResolution;
 					vec3 s = texture2D(tScene, tap).rgb;

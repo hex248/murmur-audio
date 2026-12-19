@@ -33,7 +33,11 @@ self.onmessage = (event: MessageEvent<RenderRequest>) => {
 		const started = performance.now();
 		const result = renderSound(sound, {
 			mute: request.mute,
-			...(endless && { duration: seconds(request.loopSeconds), loop: true }),
+			// previews skip most of the warm-up so they come back quickly
+			...(endless && {
+				duration: seconds(request.loopSeconds),
+				loop: request.preview ? { preroll: seconds(0.5) } : true,
+			}),
 		});
 		const renderMs = performance.now() - started;
 		const analysis = analyze(result.buffer);
@@ -61,6 +65,9 @@ self.onmessage = (event: MessageEvent<RenderRequest>) => {
 					warnings: analysis.warnings,
 				},
 				renderMs,
+				preview: endless && request.preview,
+				code: request.code,
+				mute: request.mute,
 			},
 			[left.buffer, right.buffer],
 		);
