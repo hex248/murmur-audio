@@ -27,7 +27,14 @@ Work on murmur. See `murmur.html` for decisions and API shape. Each task ends wi
 ## Version 2
 
 19. [x] **`--loop`**: render seamless loops with a pre-roll and an equal-power crossfade at the seam.
-20. [ ] **Granular synthesis**: a `granular()` effect that plays overlapping windowed grains from its input, with size, density, position, scatter, pitch and stereo spread.
+20. [x] **Granular synthesis**: a `granular()` effect that plays overlapping windowed grains from its input, with size, density, position, scatter, pitch and stereo spread.
 21. [ ] **Plucked strings**: `pluck()` using extended Karplus-Strong with tuning, brightness and decay.
 22. [ ] **Impact models**: `impulse()`, a modal `resonate()` effect, and `strike()` with wood, metal, glass, stone and membrane materials.
 23. [ ] **Docs and examples**: document the new features in `llms.txt` and the README, and add examples that use them.
+
+## Feedback from the murmur-sfx agent
+
+24. [ ] **Brightness on short hits**: pad the start of the audio before measuring the spectral centroid, so sounds that start with a hit (and files under 43 ms) aren't under-read.
+25. [ ] **Starting later**: a `start` option for `perc()` and `adsr()`, and a way to shift any signal later in time, so multi-note sounds don't need `custom()` workarounds.
+26. [ ] **Explain decay and silence in `llms.txt`**: decay is measured on 10 ms windows relative to the loudest window and is null unless the file runs past the crossing; trailing silence uses a fixed -60 dBFS threshold, so the two can disagree.
+27. [ ] **Square width and DC offset**: a moving pulse width creates a DC offset. Fix it in the oscillator or document the highpass fix.

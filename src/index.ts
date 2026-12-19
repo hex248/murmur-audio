@@ -64,6 +64,7 @@ export {
 	type SaturateOptions,
 	saturate,
 } from "./signals/effects.ts";
+export { type GranularOptions, granular } from "./signals/granular.ts";
 export {
 	type AdsrOptions,
 	adsr,
