@@ -82,7 +82,18 @@ export {
 	sweep,
 	type UnitOf,
 } from "./signals/modulation.ts";
-export { type PluckOptions, pluck } from "./signals/physical.ts";
+export {
+	impulse,
+	type Material,
+	type Mode,
+	materials,
+	type PluckOptions,
+	pluck,
+	type ResonateOptions,
+	resonate,
+	type StrikeOptions,
+	strike,
+} from "./signals/physical.ts";
 export {
 	type ScatterEvent,
 	type ScatterOptions,

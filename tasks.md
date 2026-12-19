@@ -29,7 +29,7 @@ Work on murmur. See `murmur.html` for decisions and API shape. Each task ends wi
 19. [x] **`--loop`**: render seamless loops with a pre-roll and an equal-power crossfade at the seam.
 20. [x] **Granular synthesis**: a `granular()` effect that plays overlapping windowed grains from its input, with size, density, position, scatter, pitch and stereo spread.
 21. [x] **Plucked strings**: `pluck()` using extended Karplus-Strong with tuning, brightness and decay.
-22. [ ] **Impact models**: `impulse()`, a modal `resonate()` effect, and `strike()` with wood, metal, glass, stone and membrane materials.
+22. [x] **Impact models**: `impulse()`, a modal `resonate()` effect, and `strike()` with wood, metal, glass, stone and membrane materials.
 23. [ ] **Docs and examples**: document the new features in `llms.txt` and the README, and add examples that use them.
 
 ## Feedback from the murmur-sfx agent

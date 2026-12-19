@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { analyze } from "../analysis.ts";
 import { render } from "../engine/engine.ts";
-import { hz, seconds } from "../units.ts";
-import { pluck } from "./physical.ts";
+import { hz, ms, seconds } from "../units.ts";
+import { impulse, type Material, materials, pluck, resonate, strike } from "./physical.ts";
 
 const play = (signal: ReturnType<typeof pluck>, duration = seconds(1.5), seed = 0) =>
 	render(signal, { duration, seed, limiter: false });
@@ -73,5 +73,85 @@ describe("pluck", () => {
 	test("rejects invalid settings", () => {
 		expect(() => pluck(hz(0))).toThrow(RangeError);
 		expect(() => pluck(hz(220), { decay: seconds(0) })).toThrow(RangeError);
+	});
+});
+
+describe("impulse", () => {
+	test("is one sample at the given time", () => {
+		const out = render(impulse({ at: ms(1), level: 0.5 }), {
+			duration: ms(3),
+			sampleRate: 1000,
+			limiter: false,
+		});
+		expect(Array.from(out.left)).toEqual([0, 0.5, 0]);
+	});
+});
+
+describe("resonate", () => {
+	test("rings at each mode's frequency, gain and decay", () => {
+		const out = render(
+			impulse().through(
+				resonate({ frequency: hz(500), modes: [{ ratio: 1, decay: seconds(1), gain: 0.5 }] }),
+			),
+			{ duration: seconds(1.5), limiter: false },
+		);
+		const peak = Math.max(...out.left.subarray(0, 480).map(Math.abs));
+		expect(peak).toBeCloseTo(0.5, 1);
+		const drop = levelDb(out.left, 2400) - levelDb(out.left, 50400);
+		expect(drop).toBeCloseTo(60, -1);
+		expect(analyze(out).brightness as number).toBeCloseTo(500, -2);
+	});
+
+	test("skips modes it can't represent and validates input", () => {
+		const high = render(
+			impulse().through(
+				resonate({ frequency: hz(30000), modes: [{ ratio: 1, decay: seconds(1), gain: 1 }] }),
+			),
+			{ duration: ms(10), limiter: false },
+		);
+		expect(high.left.every((v) => v === 0)).toBe(true);
+		expect(() => resonate({ frequency: hz(100), modes: [] })).toThrow(RangeError);
+		expect(() =>
+			resonate({ frequency: hz(100), modes: [{ ratio: 0, decay: seconds(1), gain: 1 }] }),
+		).toThrow(RangeError);
+	});
+});
+
+describe("strike", () => {
+	const hit = (options: Parameters<typeof strike>[0]) =>
+		analyze(render(strike(options), { duration: seconds(3), limiter: false }));
+
+	test.each(Object.keys(materials) as Material[])("%s sits at a consistent level", (material) => {
+		for (const hardness of [0, 1]) {
+			for (const frequency of [150, 1200]) {
+				const { peak } = hit({ frequency: hz(frequency), material, hardness });
+				expect(peak).toBeGreaterThan(-12);
+				expect(peak).toBeLessThan(-1);
+			}
+		}
+	});
+
+	test("materials ring for different lengths", () => {
+		const ring = (material: Material) => hit({ frequency: hz(400), material }).decay.db40 ?? 99;
+		expect(ring("stone")).toBeLessThan(ring("wood"));
+		expect(ring("wood")).toBeLessThan(ring("membrane"));
+		expect(ring("membrane")).toBeLessThan(ring("glass"));
+		expect(ring("glass")).toBeLessThan(ring("metal"));
+	});
+
+	test("harder hits are brighter and ring scales the decay", () => {
+		const soft = hit({ frequency: hz(300), material: "metal", hardness: 0 });
+		const hard = hit({ frequency: hz(300), material: "metal", hardness: 1 });
+		expect(hard.brightness as number).toBeGreaterThan((soft.brightness as number) * 1.3);
+		const short = hit({ frequency: hz(300), material: "glass", ring: 0.5 }).decay.db40 as number;
+		const long = hit({ frequency: hz(300), material: "glass", ring: 1 }).decay.db40 as number;
+		expect(long).toBeGreaterThan(short * 1.6);
+	});
+
+	test("rejects invalid settings", () => {
+		expect(() => strike({ frequency: hz(300), material: "cheese" as Material })).toThrow(
+			RangeError,
+		);
+		expect(() => strike({ frequency: hz(300), material: "wood", ring: 0 })).toThrow(RangeError);
 	});
 });

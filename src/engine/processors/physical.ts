@@ -93,3 +93,88 @@ export const pluckProcessor: ProcessorFactory = (node, env) => {
 		},
 	};
 };
+
+/** A bank of two-pole resonators, one per mode, per channel. */
+export const resonateProcessor: ProcessorFactory = (node, env) => {
+	const { sampleRate } = env.ctx;
+	const modes = (node.options.modes as { frequency: number; decay: number; gain: number }[])
+		// modes above nyquist can't be represented
+		.filter((mode) => mode.frequency < sampleRate * 0.45)
+		.map((mode) => {
+			const w = (2 * Math.PI * mode.frequency) / sampleRate;
+			const r = Math.exp(-6.907755 / (mode.decay * sampleRate));
+			// scaled so an impulse rings at the mode's gain
+			return { a1: 2 * r * Math.cos(w), a2: -r * r, b: mode.gain * Math.sin(w) };
+		});
+	const state = new Float64Array(modes.length * 4);
+
+	return {
+		process(inputs, output, frames) {
+			const input = inputs[0];
+			for (let i = 0; i < frames; i++) {
+				let left = 0;
+				let right = 0;
+				for (let m = 0; m < modes.length; m++) {
+					const { a1, a2, b } = modes[m];
+					const s = m * 4;
+					const l = b * input.left[i] + a1 * state[s] + a2 * state[s + 1];
+					state[s + 1] = state[s];
+					state[s] = l;
+					const r = b * input.right[i] + a1 * state[s + 2] + a2 * state[s + 3];
+					state[s + 3] = state[s + 2];
+					state[s + 2] = r;
+					left += l;
+					right += r;
+				}
+				output.left[i] = left;
+				output.right[i] = right;
+			}
+		},
+	};
+};
+
+/**
+ * The contact of a hit: a smooth pulse whose length sets the tone. A hard hammer
+ * touches briefly and excites every mode; a soft mallet stays longer and only
+ * reaches the low ones. The contact time is a fraction of the base period, so a
+ * given hardness sounds alike at any pitch, and the pulse is scaled so the base
+ * mode is always excited at the same strength.
+ */
+export const strikeExciterProcessor: ProcessorFactory = (node, env) => {
+	const { sampleRate } = env.ctx;
+	const hardness = node.options.hardness as number;
+	const period = sampleRate / (node.options.frequency as number);
+	const length = Math.max(2, Math.round(period * (0.5 - hardness * 0.46)));
+	const scale = 2 / length;
+	let frame = 0;
+
+	return {
+		process(_inputs, output, frames) {
+			for (let i = 0; i < frames; i++) {
+				const value =
+					frame < length
+						? (0.5 - 0.5 * Math.cos((2 * Math.PI * (frame + 0.5)) / length)) * scale
+						: 0;
+				output.left[i] = value;
+				output.right[i] = value;
+				frame++;
+			}
+		},
+	};
+};
+
+export const impulseProcessor: ProcessorFactory = (node, env) => {
+	const at = Math.round((node.options.at as number) * env.ctx.sampleRate);
+	const level = node.options.level as number;
+	let frame = 0;
+	return {
+		process(_inputs, output, frames) {
+			for (let i = 0; i < frames; i++) {
+				const value = frame === at ? level : 0;
+				output.left[i] = value;
+				output.right[i] = value;
+				frame++;
+			}
+		},
+	};
+};
