@@ -1,4 +1,4 @@
-import { Decibels, Duration, Frequency } from "./units.ts";
+import type { Decibels, Duration, Frequency } from "./units.ts";
 
 /**
  * What a signal carries. Audio is what you hear; the rest are control signals
@@ -40,10 +40,7 @@ export class Signal<U extends SignalUnit = "audio"> {
 
 	/** set the level: decibels, a linear amount, or a control signal */
 	gain(level: Decibels | AmountInput): Signal<U> {
-		const factor =
-			level instanceof Decibels
-				? constant(level.linear, "amount")
-				: toAmount(level);
+		const factor = isDecibels(level) ? constant(level.linear, "amount") : toAmount(level);
 		return multiply(this, factor);
 	}
 
@@ -68,12 +65,8 @@ export function node(
 }
 
 /** A signal that holds one value forever. */
-export function constant<U extends SignalUnit>(
-	value: number,
-	unit: U,
-): Signal<U> {
-	if (!Number.isFinite(value))
-		throw new RangeError(`constant must be finite, got ${value}`);
+export function constant<U extends SignalUnit>(value: number, unit: U): Signal<U> {
+	if (!Number.isFinite(value)) throw new RangeError(`constant must be finite, got ${value}`);
 	return new Signal(node("constant", [], { value }), unit);
 }
 
@@ -90,19 +83,28 @@ export function mix(...signals: Signal<"audio">[]): Signal<"audio"> {
 	);
 }
 
-function multiply<U extends SignalUnit>(
-	signal: Signal<U>,
-	factor: Signal<"amount">,
-): Signal<U> {
+function multiply<U extends SignalUnit>(signal: Signal<U>, factor: Signal<"amount">): Signal<U> {
 	return new Signal(node("multiply", [signal.node, factor.node]), signal.unit);
 }
 
+// units are checked by their tag rather than instanceof, so values still work
+// when two copies of murmur are loaded (e.g. a global cli and a local package)
+function isDecibels(value: unknown): value is Decibels {
+	return typeof value === "object" && value !== null && (value as Decibels).unit === "db";
+}
+
+function isSignal(value: unknown): value is Signal<SignalUnit> {
+	return typeof value === "object" && value !== null && "node" in value;
+}
+
 export function toFrequency(input: FrequencyInput): Signal<"hz"> {
-	return input instanceof Frequency ? constant(input.hz, "hz") : input;
+	return isSignal(input) ? (input as Signal<"hz">) : constant((input as Frequency).hz, "hz");
 }
 
 export function toDuration(input: DurationInput): Signal<"seconds"> {
-	return input instanceof Duration ? constant(input.seconds, "seconds") : input;
+	return isSignal(input)
+		? (input as Signal<"seconds">)
+		: constant((input as Duration).seconds, "seconds");
 }
 
 export function toAmount(input: AmountInput): Signal<"amount"> {
@@ -120,8 +122,7 @@ export function walk(root: GraphNode): GraphNode[] {
 
 	const visit = (current: GraphNode): void => {
 		if (done.has(current)) return;
-		if (visiting.has(current))
-			throw new Error(`cycle detected at a "${current.type}" node`);
+		if (visiting.has(current)) throw new Error(`cycle detected at a "${current.type}" node`);
 		visiting.add(current);
 		for (const input of current.inputs) visit(input);
 		visiting.delete(current);

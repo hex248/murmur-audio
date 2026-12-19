@@ -6,14 +6,9 @@ export interface StereoBuffer {
 	readonly right: Float32Array;
 }
 
-export function createStereoBuffer(
-	frames: number,
-	sampleRate: number,
-): StereoBuffer {
+export function createStereoBuffer(frames: number, sampleRate: number): StereoBuffer {
 	if (!Number.isInteger(frames) || frames < 0) {
-		throw new RangeError(
-			`frames must be a non-negative integer, got ${frames}`,
-		);
+		throw new RangeError(`frames must be a non-negative integer, got ${frames}`);
 	}
 	return {
 		sampleRate,

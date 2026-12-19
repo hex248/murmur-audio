@@ -19,25 +19,18 @@ export interface RenderContextOptions {
 	seed?: number;
 }
 
-export function createContext(
-	options: RenderContextOptions = {},
-): RenderContext {
+export function createContext(options: RenderContextOptions = {}): RenderContext {
 	const sampleRate = options.sampleRate ?? DEFAULT_SAMPLE_RATE;
 	const blockSize = options.blockSize ?? DEFAULT_BLOCK_SIZE;
 	const seed = options.seed ?? 0;
 
 	if (!Number.isInteger(sampleRate) || sampleRate <= 0) {
-		throw new RangeError(
-			`sample rate must be a positive integer, got ${sampleRate}`,
-		);
+		throw new RangeError(`sample rate must be a positive integer, got ${sampleRate}`);
 	}
 	if (!Number.isInteger(blockSize) || blockSize <= 0) {
-		throw new RangeError(
-			`block size must be a positive integer, got ${blockSize}`,
-		);
+		throw new RangeError(`block size must be a positive integer, got ${blockSize}`);
 	}
-	if (!Number.isInteger(seed))
-		throw new RangeError(`seed must be an integer, got ${seed}`);
+	if (!Number.isInteger(seed)) throw new RangeError(`seed must be an integer, got ${seed}`);
 
 	return {
 		sampleRate,

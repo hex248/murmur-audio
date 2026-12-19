@@ -1,9 +1,7 @@
 import { readFileSync } from "node:fs";
 
 // resolves to the package root from both src/ and dist/
-const pkg = JSON.parse(
-	readFileSync(new URL("../package.json", import.meta.url), "utf8"),
-) as {
+const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
 	version: string;
 };
 

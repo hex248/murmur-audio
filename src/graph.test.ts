@@ -12,13 +12,11 @@ import {
 } from "./graph.ts";
 import { db, hz, ms } from "./units.ts";
 
-const source = (name = "test") =>
-	new Signal(node("test-source", [], { name }), "audio");
+const source = (name = "test") => new Signal(node("test-source", [], { name }), "audio");
 
 describe("signal", () => {
 	test("through applies an effect", () => {
-		const wrap: Effect = (input) =>
-			new Signal(node("wrapped", [input.node]), "audio");
+		const wrap: Effect = (input) => new Signal(node("wrapped", [input.node]), "audio");
 		const out = source().through(wrap);
 		expect(out.node.type).toBe("wrapped");
 		expect(out.node.inputs[0]?.type).toBe("test-source");
@@ -80,9 +78,7 @@ describe("walk", () => {
 		const a = source("a");
 		const out = mix(a.gain(0.5), source("b"));
 		const types = walk(out.node).map((n) => n.type);
-		expect(types.indexOf("multiply")).toBeGreaterThan(
-			types.indexOf("test-source"),
-		);
+		expect(types.indexOf("multiply")).toBeGreaterThan(types.indexOf("test-source"));
 		expect(types.at(-1)).toBe("mix");
 	});
 
@@ -108,7 +104,7 @@ describe("type safety", () => {
 		// @ts-expect-error a frequency signal is not audio
 		mix(cutoff);
 		// @ts-expect-error durations can't be used as frequencies
-		toFrequency(ms(5));
+		expect(() => toFrequency(ms(5))).toThrow(RangeError);
 		expect(cutoff.unit).toBe("hz");
 	});
 });

@@ -53,8 +53,7 @@ export class Duration {
 
 	constructor(seconds: number) {
 		assertFinite(seconds, "duration");
-		if (seconds < 0)
-			throw new RangeError(`duration cannot be negative, got ${seconds}`);
+		if (seconds < 0) throw new RangeError(`duration cannot be negative, got ${seconds}`);
 		this.seconds = seconds;
 	}
 
@@ -92,16 +91,13 @@ export class Decibels {
 	constructor(db: number) {
 		// -Infinity is allowed and means silence
 		if (Number.isNaN(db) || db === Number.POSITIVE_INFINITY) {
-			throw new RangeError(
-				`decibels must be a number below infinity, got ${db}`,
-			);
+			throw new RangeError(`decibels must be a number below infinity, got ${db}`);
 		}
 		this.db = db;
 	}
 
 	static fromLinear(amplitude: number): Decibels {
-		if (!(amplitude >= 0))
-			throw new RangeError(`amplitude cannot be negative, got ${amplitude}`);
+		if (!(amplitude >= 0)) throw new RangeError(`amplitude cannot be negative, got ${amplitude}`);
 		return new Decibels(20 * Math.log10(amplitude));
 	}
 

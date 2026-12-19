@@ -52,9 +52,7 @@ describe("context", () => {
 
 	test("random streams are keyed and reproducible", () => {
 		const ctx = createContext({ seed: 9 });
-		expect(ctx.random("a").next()).toBe(
-			createContext({ seed: 9 }).random("a").next(),
-		);
+		expect(ctx.random("a").next()).toBe(createContext({ seed: 9 }).random("a").next());
 		expect(ctx.random("a").next()).not.toBe(ctx.random("b").next());
 	});
 
