@@ -13,7 +13,7 @@ Version 1 of murmur. See `murmur.html` for decisions and API shape. Each task en
 9. [x] **`define()` and params**: typed params (`param.hz`, `param.seconds`, `param.amount`, `param.seed`, `param.perMinute`), defaults, ranges, validation, named layers, endless duration.
 10. [x] **`scatter`**: randomised event scheduling with rate and per-event variation.
 11. [x] **CLI `render` and `info`**: load a `.ts` sound, map params to flags, `--duration`, `--mute`, `--bits`, `--seed`, `--no-limiter`, `-o`.
-12. [ ] **CLI watch mode**: `--watch` re-renders on save and runs the user's `--exec` command with `{file}`.
+12. [x] **CLI watch mode**: `--watch` re-renders on save and runs the user's `--exec` command with `{file}`.
 13. [ ] **CLI `analysis`**: peak, loudness (LUFS), clipping, silence, brightness (spectral centroid) and decay time for a WAV.
 14. [ ] **Examples**: ambient rain, ding, explosion, gunshot, water droplet. Render each and check with `analysis`.
 15. [ ] **Docs**: `llms.txt`, README usage, verify Node 22.18+ and Bun both run the CLI.

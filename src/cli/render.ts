@@ -5,9 +5,19 @@ import { type Decibels, db, seconds } from "../units.ts";
 import { BIT_DEPTHS, type BitDepth, encodeWav } from "../wav.ts";
 import { camelCase, kebabCase, type ParsedArgs } from "./args.ts";
 import { loadSound } from "./load.ts";
+import { watchUntilInterrupted } from "./watch.ts";
 
 /** Options the render command understands itself; anything else is a sound param. */
-const RENDER_OPTIONS = new Set(["out", "duration", "seed", "bits", "sample-rate", "mute", "layer"]);
+const RENDER_OPTIONS = new Set([
+	"out",
+	"duration",
+	"seed",
+	"bits",
+	"sample-rate",
+	"mute",
+	"layer",
+	"exec",
+]);
 
 export interface RenderSettings {
 	file: string;
@@ -27,6 +37,9 @@ Options:
   --mute <layer>          leave a layer out; repeat or comma-separate for more
   --layer <name>=<dB>     change a layer's level, e.g. --layer rain=-6
   --no-limiter            turn off the safety limiter
+  --watch                 re-render whenever the sound's folder changes
+  --exec <command>        with --watch, run after each render, e.g. --exec "pw-play {file}";
+                          {file} is the WAV path, appended if left out
   --json                  print the result as JSON
 
 Run "murmur info <sound.ts>" to see a sound's params and layers.`;
@@ -149,6 +162,10 @@ export async function renderCommand(args: ParsedArgs): Promise<number> {
 	const [file, ...extra] = args.positionals;
 	if (file === undefined) throw new Error(`render needs a sound file\n\n${renderUsage}`);
 	if (extra.length > 0) throw new Error(`unexpected argument "${extra[0]}"`);
+
+	const exec = single(args, "exec");
+	if (args.flags.has("watch")) return watchUntilInterrupted({ file, args, exec });
+	if (exec !== undefined) throw new Error("--exec only works with --watch");
 
 	const summary = await renderFile(file, args);
 	console.log(args.flags.has("json") ? JSON.stringify(summary, null, 2) : formatSummary(summary));
