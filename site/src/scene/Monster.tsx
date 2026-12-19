@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { player } from "../audio/player.ts";
+import { furShells } from "./fur.ts";
 import { monsterMaterials, shared } from "./materials.ts";
 
 const MODEL = "/models/fuzzball.glb";
@@ -30,8 +31,17 @@ export function Monster() {
 				object.frustumCulled = false;
 			}
 		});
-		// the stage camera from blender isn't needed
-		model.getObjectByName("Cam")?.removeFromParent();
+		// soft shell fur grows from the body, kept clear of the face
+		model.updateMatrixWorld(true);
+		const eyeAt = new THREE.Vector3();
+		const mouthAt = new THREE.Vector3();
+		model.getObjectByName("Eye")?.getWorldPosition(eyeAt);
+		model.getObjectByName("Mouth")?.getWorldPosition(mouthAt);
+		model.traverse((object) => {
+			if (object instanceof THREE.Mesh && object.material === materials.Body) {
+				object.add(furShells(object, { eye: eyeAt, mouth: mouthAt }));
+			}
+		});
 		return {
 			scene: model,
 			mouth: model.getObjectByName("Mouth") as THREE.Object3D,

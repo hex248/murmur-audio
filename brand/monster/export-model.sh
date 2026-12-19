@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 
 session=murmur-monster
 ba --session "$session" script fuzzball.js --root "$PWD" --module_paths "$PWD" \
-	--params "{\"dir\":\"$PWD\",\"export\":true}" >/dev/null
+	--params "{\"dir\":\"$PWD\"}" >/dev/null
 ba --session "$session" session.shutdown >/dev/null
 
 # meshopt and quantisation, keeping the node tree so the eye and mouth pivots survive
