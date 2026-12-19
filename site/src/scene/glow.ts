@@ -46,10 +46,10 @@ export function glowMaterial(): THREE.ShaderMaterial {
 					vec3 s = texture2D(tScene, tap).rgb;
 					float lum = dot(s, vec3(0.299, 0.587, 0.114));
 					float w = 1.0 - r * 0.75;
-					glow += s * smoothstep(0.7, 1.5, lum) * w;
+					glow += s * smoothstep(1.1, 2.0, lum) * w;
 					total += w;
 				}
-				color += glow / total * 1.8;
+				color += glow / total * 1.2;
 
 				gl_FragColor = vec4(max(color, 0.0), 1.0);
 			}

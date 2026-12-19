@@ -97,7 +97,7 @@ export function furShells(
 				// dark down at the roots, lighter and softer at the tips
 				float depth = mix(0.3, 1.0, vHeight);
 				vec3 color = mix(uColor, uTip, vHeight * vHeight * 0.6) * (0.3 + 0.8 * diffuse) * depth;
-				color += uTip * rim * vHeight * (1.1 + uLevel * 0.5);
+				color += uTip * rim * vHeight * (0.3 + uLevel * 0.2);
 				color += uColor * uFlash * 0.35;
 				gl_FragColor = vec4(color, 1.0);
 			}

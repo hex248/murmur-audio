@@ -79,11 +79,12 @@ export function monsterMaterials(): Record<string, THREE.Material> {
 	return {
 		// the skin under the fur: dark, so gaps between strands read as depth
 		Body: toon({ color: LIME.clone().multiplyScalar(0.32), rimStrength: 0.2 }),
-		CWhite: toon({ color: 0xf2f5e8, rim: 0xb6ff3b, rimStrength: 0.6 }),
-		CPupil: toon({ color: 0x050505, rim: 0x3a4d1a, rimStrength: 0.5 }),
-		CGlint: toon({ color: 0xffffff, emit: 2.5, rimStrength: 0 }),
+		// kept just under full white so the eye reads clean without blooming
+		CWhite: toon({ color: 0xd9dccf, rim: 0xb6ff3b, rimStrength: 0.12 }),
+		CPupil: toon({ color: 0x050505, rim: 0x3a4d1a, rimStrength: 0.1 }),
+		CGlint: toon({ color: 0xffffff, emit: 0.6, rimStrength: 0 }),
 		MCavity: toon({ color: 0x0b1503, rimStrength: 0 }),
-		MTongue: toon({ color: 0xff5a7a, rim: 0xffb3c2, rimStrength: 0.4 }),
-		MTooth: toon({ color: 0xf4f7ea, rimStrength: 0.3 }),
+		MTongue: toon({ color: 0xff5a7a, rim: 0xffb3c2, rimStrength: 0.1 }),
+		MTooth: toon({ color: 0xd9dccf, rimStrength: 0.1 }),
 	};
 }
