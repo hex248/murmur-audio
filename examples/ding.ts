@@ -17,7 +17,7 @@ import {
 export default define({
 	name: "ding",
 	description: "A clean notification bell.",
-	duration: seconds(1.6),
+	duration: ({ decay }) => decay.plus(seconds(0.4)),
 	params: {
 		pitch: param.hz(1046, { min: 200, max: 4000, description: "fundamental frequency" }),
 		decay: param.seconds(1.2, { min: 0.05, max: 6, description: "how long it rings" }),

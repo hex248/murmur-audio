@@ -115,6 +115,30 @@ describe("renderSound", () => {
 	});
 });
 
+describe("param-driven duration", () => {
+	const tail = define({
+		name: "tail",
+		duration: ({ length }) => length.plus(ms(100)),
+		params: { length: param.seconds(0.5) },
+		render: () => sine(hz(200)),
+	});
+
+	test("follows the params", () => {
+		expect(renderSound(tail).buffer.frames).toBe(28800);
+		expect(renderSound(tail, { params: { length: "1" } }).buffer.frames).toBe(52800);
+		expect(renderSound(tail, { duration: ms(10) }).buffer.frames).toBe(480);
+	});
+
+	test("is described with its default length", () => {
+		expect(describeSound(tail).duration).toBe("600 ms (depends on params)");
+	});
+
+	test("must return a duration", () => {
+		const broken = define({ name: "b", duration: () => 3 as never, render: () => sine(hz(1)) });
+		expect(() => renderSound(broken)).toThrow("must return a duration");
+	});
+});
+
 describe("describeSound", () => {
 	test("lists params with formatted defaults and ranges, and layers", () => {
 		const info = describeSound(tone);

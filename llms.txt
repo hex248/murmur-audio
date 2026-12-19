@@ -22,7 +22,8 @@ import { define, param, sine, noise, mix, perc, highpass, reverb, hz, ms, second
 export default define({
   name: "ding",                       // default output file name
   description: "A notification bell.",
-  duration: seconds(1.6),             // or "endless" for soundscapes (render with --duration)
+  duration: seconds(1.6),             // or "endless" for soundscapes (render with --duration),
+                                      // or a function of params: ({ decay }) => decay.plus(seconds(0.4))
   params: {                           // each param becomes a cli flag: --pitch 880, --decay 500ms
     pitch: param.hz(1046, { min: 200, max: 4000, description: "fundamental" }),
     decay: param.seconds(1.2),

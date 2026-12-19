@@ -3,6 +3,7 @@ export { createStereoBuffer, type StereoBuffer } from "./buffer.ts";
 export { createContext, type RenderContext, type RenderContextOptions } from "./context.ts";
 export {
 	type DefineOptions,
+	type DurationSpec,
 	define,
 	describeSound,
 	isSoundDefinition,

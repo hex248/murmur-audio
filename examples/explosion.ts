@@ -24,7 +24,7 @@ import {
 export default define({
 	name: "explosion",
 	description: "A large explosion with rumble and debris.",
-	duration: seconds(4.5),
+	duration: ({ size }) => seconds(1.5 + size * 4.3),
 	params: {
 		seed: param.seed(1),
 		size: param.amount(0.7, { description: "how big the blast is" }),

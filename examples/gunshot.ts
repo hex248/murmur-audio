@@ -21,7 +21,8 @@ import {
 export default define({
 	name: "gunshot",
 	description: "A single gunshot with an outdoor echo.",
-	duration: seconds(1.4),
+	// the echo sets the length, so a longer tail renders without --duration
+	duration: ({ tail }) => seconds(0.2).plus(tail.times(0.7)),
 	params: {
 		weight: param.amount(0.6, { description: "how much low-end thump" }),
 		distance: param.amount(0.2, { description: "0 is close up, 1 is far away" }),

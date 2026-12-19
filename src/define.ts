@@ -15,14 +15,24 @@ import {
 } from "./params.ts";
 import type { Decibels, Duration } from "./units.ts";
 
+/**
+ * How long a sound lasts: fixed, "endless" (rendered to any length with a
+ * duration option), or worked out from the params, e.g. `({ tail }) => tail.plus(ms(200))`.
+ */
+export type DurationSpec<P extends ParamSpecs> =
+	| Duration
+	| "endless"
+	// wrapped in a method type so definitions with specific params stay assignable
+	| { bivariant(params: ParamValues<P>): Duration }["bivariant"];
+
 /** What `render` returns: one signal, or named layers that can be muted and adjusted. */
 export type RenderResult = Signal<"audio"> | Readonly<Record<string, Signal<"audio">>>;
 
 export interface DefineOptions<P extends ParamSpecs> {
 	name: string;
 	description?: string;
-	/** how long the sound lasts, or "endless" for soundscapes rendered to any length */
-	duration: Duration | "endless";
+	/** how long the sound lasts: fixed, "endless" for soundscapes, or a function of the params */
+	duration: DurationSpec<P>;
 	params?: P;
 	render: (params: ParamValues<P>) => RenderResult;
 }
@@ -31,7 +41,7 @@ export interface SoundDefinition<P extends ParamSpecs = ParamSpecs> {
 	readonly kind: "murmur-sound";
 	readonly name: string;
 	readonly description?: string;
-	readonly duration: Duration | "endless";
+	readonly duration: DurationSpec<P>;
 	readonly params: P;
 	// method syntax keeps definitions with specific params assignable to SoundDefinition
 	render(params: ParamValues<P>): RenderResult;
@@ -109,8 +119,8 @@ export function renderSound(
 		active[name] = gain === undefined ? layers[name] : layers[name].gain(gain);
 	}
 
-	const duration = options.duration ?? sound.duration;
-	if (duration === "endless") {
+	const duration = options.duration ?? durationOf(sound, raw);
+	if (duration === undefined) {
 		throw new Error(`"${sound.name}" is endless, so it needs a duration to render`);
 	}
 
@@ -150,14 +160,30 @@ function seedOf(sound: SoundDefinition, raw: Record<string, number>): number {
 	return name === undefined ? 0 : raw[name];
 }
 
+function valuesOf(sound: SoundDefinition, raw: Record<string, number>): ParamValues<ParamSpecs> {
+	const values: Record<string, unknown> = {};
+	for (const [name, spec] of Object.entries(sound.params)) {
+		values[name] = toValue(spec.kind, raw[name]);
+	}
+	return values as ParamValues<ParamSpecs>;
+}
+
+/** The sound's own length for these params, or undefined if it is endless. */
+function durationOf(sound: SoundDefinition, raw: Record<string, number>): Duration | undefined {
+	if (sound.duration === "endless") return undefined;
+	if (typeof sound.duration !== "function") return sound.duration;
+	const duration = sound.duration(valuesOf(sound, raw));
+	if (typeof duration !== "object" || duration?.unit !== "seconds") {
+		throw new TypeError(`the duration function of "${sound.name}" must return a duration`);
+	}
+	return duration;
+}
+
 function buildLayers(
 	sound: SoundDefinition,
 	raw: Record<string, number>,
 ): Record<string, Signal<"audio">> {
-	const values: Record<string, unknown> = {};
-	for (const [name, spec] of Object.entries(sound.params))
-		values[name] = toValue(spec.kind, raw[name]);
-	const result = sound.render(values as ParamValues<ParamSpecs>);
+	const result = sound.render(valuesOf(sound, raw));
 
 	const layers: Record<string, unknown> = isSignal(result) ? { main: result } : { ...result };
 	if (Object.keys(layers).length === 0) throw new Error(`"${sound.name}" rendered no layers`);
@@ -204,9 +230,15 @@ export function describeSound(sound: SoundDefinition): SoundInfo {
 	return {
 		name: sound.name,
 		...(sound.description !== undefined && { description: sound.description }),
-		duration:
-			sound.duration === "endless" ? "endless" : formatRaw("seconds", sound.duration.seconds),
+		duration: describeDuration(sound, raw),
 		params,
 		layers: Object.keys(buildLayers(sound, raw)),
 	};
+}
+
+function describeDuration(sound: SoundDefinition, raw: Record<string, number>): string {
+	const duration = durationOf(sound, raw);
+	if (duration === undefined) return "endless";
+	const text = formatRaw("seconds", duration.seconds);
+	return typeof sound.duration === "function" ? `${text} (depends on params)` : text;
 }
