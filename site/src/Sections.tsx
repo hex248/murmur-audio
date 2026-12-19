@@ -78,7 +78,6 @@ export function Sections() {
 			</section>
 
 			<footer className="border-t border-lime-soft px-5 py-10 flex flex-wrap items-center justify-between gap-6 text-xs text-dim">
-				<p>Created entirely with Claude Opus 5.5 and not reviewed by a human.</p>
 				<div className="flex gap-5 uppercase tracking-[0.2em]">
 					<a
 						className="hover:text-lime transition-colors"
