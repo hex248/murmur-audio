@@ -17,6 +17,10 @@ export function furShells(
 	geometry.index = body.geometry.index;
 	geometry.setAttribute("position", body.geometry.getAttribute("position"));
 	geometry.setAttribute("normal", body.geometry.getAttribute("normal"));
+	geometry.setAttribute("inside", body.geometry.getAttribute("inside"));
+	// the shells follow the head's morph targets, so the fur moves with the mouth
+	geometry.morphAttributes = body.geometry.morphAttributes;
+	geometry.morphTargetsRelative = body.geometry.morphTargetsRelative;
 	const layers = new Float32Array(LAYERS);
 	for (let i = 0; i < LAYERS; i++) layers[i] = (i + 1) / LAYERS;
 	geometry.setAttribute("aLayer", new THREE.InstancedBufferAttribute(layers, 1));
@@ -33,7 +37,9 @@ export function furShells(
 			uTip: { value: new THREE.Color(0.75, 1, 0.42) },
 		},
 		vertexShader: /* glsl */ `
+			#include <morphtarget_pars_vertex>
 			attribute float aLayer;
+			attribute vec4 inside;
 			uniform float uLength;
 			uniform float uTime;
 			uniform float uLevel;
@@ -45,15 +51,21 @@ export function furShells(
 			varying float vHeight;
 
 			void main() {
-				vec3 world = (modelMatrix * vec4(position, 1.0)).xyz;
+				vec3 transformed = vec3(position);
+				vec3 objectNormal = vec3(normal);
+				#include <morphnormal_vertex>
+				#include <morphtarget_vertex>
+				vec3 world = (modelMatrix * vec4(transformed, 1.0)).xyz;
 				// fur gets shorter near the eye and mouth but never stops, so there's no bare skin
 				// around either; the mouth's zone is a wide, short oval that follows its shape
 				float eyeFur = mix(0.35, 1.0, smoothstep(0.44, 0.66, distance(world, uEye)));
 				vec3 fromMouth = (world - uMouth) * vec3(1.0, 2.2, 1.0);
 				float mouthFur = mix(0.3, 1.0, smoothstep(0.3, 0.46, length(fromMouth)));
 				float face = eyeFur * mouthFur;
-				float len = uLength * face * (1.0 + uLevel * 0.35);
-				vec3 p = position + normal * aLayer * len;
+				// and thins to nothing where the lips roll into the mouth
+				float lip = inside.g;
+				float len = uLength * face * (1.0 - lip) * (1.0 + uLevel * 0.35);
+				vec3 p = transformed + objectNormal * aLayer * len;
 				vec4 shell = modelMatrix * vec4(p, 1.0);
 				// the outer layers droop under gravity and sway a little, so it moves like fur
 				float bend = aLayer * aLayer;
@@ -61,9 +73,10 @@ export function furShells(
 				shell.x += sin(uTime * 1.4 + world.y * 3.0) * bend * 0.008;
 				vec4 viewPos = viewMatrix * shell;
 				vBase = position;
-				vNormal = normalize(normalMatrix * normal);
+				vNormal = normalize(normalMatrix * objectNormal);
 				vView = normalize(-viewPos.xyz);
-				vHeight = face > 0.02 ? aLayer : 2.0;
+				// none grows inside the mouth
+				vHeight = face > 0.02 && lip < 0.95 && inside.r < 0.02 ? aLayer : 2.0;
 				gl_Position = projectionMatrix * viewPos;
 			}
 		`,
@@ -111,6 +124,7 @@ export function furShells(
 	});
 
 	const mesh = new THREE.Mesh(geometry, material);
+	mesh.updateMorphTargets();
 	mesh.frustumCulled = false;
 	return mesh;
 }

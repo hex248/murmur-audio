@@ -20,8 +20,9 @@ export function Monster() {
 	const root = useRef<THREE.Group>(null);
 	const pointer = useRef(new THREE.Vector2());
 	const blink = useRef({ next: 2.5, until: 0 });
+	const opening = useRef(0);
 
-	const { scene, mouth, eye } = useMemo(() => {
+	const { scene, jaw, eye } = useMemo(() => {
 		const model = gltf.scene.clone(true);
 		const materials = monsterMaterials();
 		model.traverse((object) => {
@@ -29,6 +30,12 @@ export function Monster() {
 				const name = (object.material as THREE.Material).name;
 				object.material = materials[name] ?? materials.Body;
 				object.frustumCulled = false;
+				// the head's vertex colour marks the inside of the mouth
+				const color = object.geometry.getAttribute("color");
+				if (color) {
+					object.geometry.setAttribute("inside", color);
+					object.geometry.deleteAttribute("color");
+				}
 			}
 		});
 		// soft shell fur grows from the body, kept clear of the face
@@ -42,11 +49,12 @@ export function Monster() {
 				object.add(furShells(object, { eye: eyeAt, mouth: mouthAt }));
 			}
 		});
-		return {
-			scene: model,
-			mouth: model.getObjectByName("Mouth") as THREE.Object3D,
-			eye: model.getObjectByName("Eye") as THREE.Object3D,
-		};
+		// everything carrying the head's "Open" morph target: the head, its tongue and the fur
+		const jaw: THREE.Mesh[] = [];
+		model.traverse((object) => {
+			if (object instanceof THREE.Mesh && object.morphTargetInfluences?.length) jaw.push(object);
+		});
+		return { scene: model, jaw, eye: model.getObjectByName("Eye") as THREE.Object3D };
 	}, [gltf]);
 
 	const baseEye = useMemo(() => eye.quaternion.clone(), [eye]);
@@ -70,10 +78,10 @@ export function Monster() {
 		shared.uFlash.value = Math.max(0, shared.uFlash.value - delta * 3);
 		if (level > 0.9) shared.uFlash.value = Math.min(1, shared.uFlash.value + 0.15);
 
-		// mouth: nearly closed when quiet, wide open when loud
-		const open = 0.14 + level * 1.1;
-		mouth.scale.y += (open - mouth.scale.y) * 0.5;
-		mouth.scale.x = 1 + level * 0.15;
+		// the jaw drops with the sound: lips just parted when quiet, wide open when loud
+		opening.current += (Math.min(1, level * 1.1) - opening.current) * 0.5;
+		for (const mesh of jaw)
+			if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[0] = opening.current;
 
 		// breathing bob, plus a squash and stretch that follows the sound
 		const group = root.current;
