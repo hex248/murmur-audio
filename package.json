@@ -25,7 +25,8 @@
 		"typecheck": "tsc --noEmit",
 		"test": "bun test",
 		"check": "biome check .",
-		"murmur": "bun src/cli.ts"
+		"murmur": "bun src/cli.ts",
+		"examples": "bun run build && bun scripts/examples.ts"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.11",
