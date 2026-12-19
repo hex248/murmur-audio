@@ -1,5 +1,6 @@
 import { constantProcessor, mixProcessor, multiplyProcessor } from "./processors/core.ts";
 import { customProcessor } from "./processors/custom.ts";
+import { driftProcessor, envelopeProcessor, lfoProcessor } from "./processors/modulation.ts";
 import { noiseProcessor } from "./processors/noise.ts";
 import { oscillatorProcessor } from "./processors/oscillators.ts";
 import type { ProcessorFactory, Registry } from "./types.ts";
@@ -14,6 +15,9 @@ const entries: [string, ProcessorFactory][] = [
 	["triangle", oscillatorProcessor],
 	["noise", noiseProcessor],
 	["custom", customProcessor],
+	["envelope", envelopeProcessor],
+	["lfo", lfoProcessor],
+	["drift", driftProcessor],
 ];
 
 /** Processors for every node type murmur ships with. */

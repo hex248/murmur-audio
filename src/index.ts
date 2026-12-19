@@ -25,6 +25,23 @@ export {
 } from "./graph.ts";
 export { createRandom, deriveSeed, type Random } from "./random.ts";
 export {
+	type AdsrOptions,
+	adsr,
+	type ControlValue,
+	type Curve,
+	type DriftOptions,
+	drift,
+	type EnvelopeOptions,
+	envelope,
+	type LfoOptions,
+	type LfoShape,
+	lfo,
+	type PercOptions,
+	perc,
+	sweep,
+	type UnitOf,
+} from "./signals/modulation.ts";
+export {
 	brown,
 	type CustomOptions,
 	custom,
