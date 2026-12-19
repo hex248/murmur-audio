@@ -28,6 +28,7 @@
 		"test": "bun test",
 		"check": "biome check .",
 		"murmur": "bun src/cli.ts",
+		"prepublishOnly": "bun run typecheck && bun test && bun run build",
 		"examples": "bun run build && bun scripts/examples.ts"
 	},
 	"devDependencies": {
