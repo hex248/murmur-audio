@@ -80,6 +80,13 @@ export {
 	type UnitOf,
 } from "./signals/modulation.ts";
 export {
+	type ScatterEvent,
+	type ScatterOptions,
+	type ScatterSource,
+	type ScatterVariation,
+	scatter,
+} from "./signals/scatter.ts";
+export {
 	brown,
 	type CustomOptions,
 	custom,

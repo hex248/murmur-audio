@@ -11,7 +11,7 @@ Version 1 of murmur. See `murmur.html` for decisions and API shape. Each task en
 7. [x] **Envelopes and modulation**: `perc`, ADSR, breakpoint envelopes, `drift`, LFOs, parameters that accept signals.
 8. [x] **Filters and effects**: lowpass, highpass, bandpass, notch (state-variable), pan, delay, reverb (FDN), FM, saturation.
 9. [x] **`define()` and params**: typed params (`param.hz`, `param.seconds`, `param.amount`, `param.seed`, `param.perMinute`), defaults, ranges, validation, named layers, endless duration.
-10. [ ] **`scatter`**: randomised event scheduling with rate and per-event variation.
+10. [x] **`scatter`**: randomised event scheduling with rate and per-event variation.
 11. [ ] **CLI `render` and `info`**: load a `.ts` sound, map params to flags, `--duration`, `--mute`, `--bits`, `--seed`, `--no-limiter`, `-o`.
 12. [ ] **CLI watch mode**: `--watch` re-renders on save and runs the user's `--exec` command with `{file}`.
 13. [ ] **CLI `analysis`**: peak, loudness (LUFS), clipping, silence, brightness (spectral centroid) and decay time for a WAV.

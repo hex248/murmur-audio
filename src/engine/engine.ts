@@ -40,7 +40,12 @@ export function compile(
 			random: ctx.random(`${namespace}/${current.type}#${occurrence}`),
 			stream: (key) => ctx.random(`${namespace}/${current.type}#${occurrence}/${key}`),
 			compile: (subRoot, subNamespace) =>
-				compile(subRoot, ctx, registry, `${namespace}/${subNamespace}`),
+				compile(
+					subRoot,
+					ctx,
+					registry,
+					`${namespace}/${current.type}#${occurrence}/${subNamespace}`,
+				),
 		});
 		return { processor, output: createBlock(ctx.blockSize), inputs: [] as Block[] };
 	});

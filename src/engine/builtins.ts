@@ -11,6 +11,7 @@ import {
 import { driftProcessor, envelopeProcessor, lfoProcessor } from "./processors/modulation.ts";
 import { noiseProcessor } from "./processors/noise.ts";
 import { oscillatorProcessor } from "./processors/oscillators.ts";
+import { scatterProcessor } from "./processors/scatter.ts";
 import type { ProcessorFactory, Registry } from "./types.ts";
 
 const entries: [string, ProcessorFactory][] = [
@@ -32,6 +33,7 @@ const entries: [string, ProcessorFactory][] = [
 	["reverb", reverbProcessor],
 	["saturate", saturateProcessor],
 	["fm", fmProcessor],
+	["scatter", scatterProcessor],
 ];
 
 /** Processors for every node type murmur ships with. */
