@@ -28,9 +28,9 @@ export interface ScatterOptions {
 	/** average events per minute or second; timing is random, like rain or footsteps in a crowd */
 	rate: Rate;
 	vary?: ScatterVariation;
-	/** how long each event is allowed to ring before it is cut, 2 s unless set */
+	/** how long each event is allowed to ring before it fades out, 2 s unless set */
 	length?: Duration;
-	/** most events sounding at once; the oldest is dropped beyond this, 32 unless set */
+	/** most events sounding at once; beyond this the oldest fades out quickly, 32 unless set */
 	maxVoices?: number;
 }
 

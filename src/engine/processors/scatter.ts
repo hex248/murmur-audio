@@ -21,6 +21,8 @@ export const scatterProcessor: ProcessorFactory = (node, env) => {
 	const maxVoices = node.options.maxVoices as number;
 	const { sampleRate, blockSize } = env.ctx;
 	const lengthFrames = Math.max(1, Math.round((node.options.length as number) * sampleRate));
+	// events fade out over the last few milliseconds instead of stopping dead
+	const fadeFrames = Math.max(1, Math.min(lengthFrames, Math.round(0.005 * sampleRate)));
 	const random = env.random;
 	const voices: Voice[] = [];
 	let index = 0;
@@ -47,7 +49,11 @@ export const scatterProcessor: ProcessorFactory = (node, env) => {
 			carryCount: 0,
 		});
 		index++;
-		if (voices.length > maxVoices) voices.shift();
+		if (voices.length > maxVoices) {
+			// steal the oldest voice that isn't already fading
+			const oldest = voices.find((voice) => voice.remaining > fadeFrames);
+			if (oldest) oldest.remaining = fadeFrames;
+		}
 	};
 
 	return {
@@ -80,13 +86,15 @@ export const scatterProcessor: ProcessorFactory = (node, env) => {
 				const { left, right } = voice.runner.output;
 				const count = Math.min(frames, voice.remaining);
 				for (let i = 0; i < count; i++) {
+					const framesLeft = voice.remaining - i;
+					const gain = framesLeft < fadeFrames ? framesLeft / fadeFrames : 1;
 					const target = i + voice.offset;
 					if (target < frames) {
-						output.left[target] += left[i];
-						output.right[target] += right[i];
+						output.left[target] += left[i] * gain;
+						output.right[target] += right[i] * gain;
 					} else {
-						voice.carryLeft[target - frames] = left[i];
-						voice.carryRight[target - frames] = right[i];
+						voice.carryLeft[target - frames] = left[i] * gain;
+						voice.carryRight[target - frames] = right[i] * gain;
 						voice.carryCount = target - frames + 1;
 					}
 				}

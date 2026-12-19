@@ -71,15 +71,34 @@ describe("scatter", () => {
 		expect(hits.some((i) => Math.abs(out.left[i] - out.right[i]) > 0.1)).toBe(true);
 	});
 
-	test("cuts events at their length", () => {
+	test("ends events at their length with a short fade", () => {
 		const out = render(
-			scatter(constant(0.5, "audio"), { rate: perMinute(6), length: ms(10) }),
+			scatter(constant(0.5, "audio"), { rate: perMinute(6), length: ms(20) }),
 			options(6),
 		);
 		const hits = onsets(out.left);
 		expect(hits.length).toBeGreaterThan(0);
-		// each event lasts 480 samples at 48 kHz
-		expect(hits.length % 480).toBe(0);
+		// each event lasts 960 samples at 48 kHz
+		expect(hits.length % 960).toBe(0);
+		// the last 5 ms ramp down instead of stopping at full level
+		const end = hits[959];
+		expect(out.left[end]).toBeLessThan(0.01);
+		expect(out.left[end - 120]).toBeCloseTo(0.25, 1);
+		expect(out.left[end - 300]).toBeCloseTo(0.5, 2);
+	});
+
+	test("stealing a voice fades it out instead of cutting it", () => {
+		const out = render(
+			scatter(constant(0.5, "audio"), { rate: perSecond(40), maxVoices: 1, length: seconds(1) }),
+			{ duration: seconds(2), seed: 7, limiter: false },
+		);
+		// a stolen voice overlaps the new one briefly while it fades, so the sum
+		// rises above a single voice but never reaches two full voices for long
+		const overlapping = out.left.filter((v) => v > 0.55).length;
+		expect(overlapping).toBeGreaterThan(0);
+		expect(overlapping).toBeLessThan(out.frames * 0.2);
+		// events closer together than the fade can stack a few fading voices
+		expect(Math.max(...out.left)).toBeLessThan(1.5);
 	});
 
 	test("silent at a rate of zero", () => {
