@@ -55,6 +55,9 @@ function create<K extends ParamKind>(kind: K, value: number, options: ParamOptio
 	return spec;
 }
 
+// frequencies, durations and rates can never be negative, whatever range a sound declares
+const NON_NEGATIVE = new Set<ParamKind>(["hz", "seconds", "rate"]);
+
 function checkRange(spec: Param, value: number, label: string): void {
 	if (!Number.isFinite(value))
 		throw new RangeError(`${label} must be a finite number, got ${value}`);
@@ -68,6 +71,9 @@ function checkRange(spec: Param, value: number, label: string): void {
 			`${label} ${formatRaw(spec.kind, value)} is above the maximum ${formatRaw(spec.kind, spec.max)}`,
 		);
 	}
+	if (NON_NEGATIVE.has(spec.kind) && value < 0) {
+		throw new RangeError(`${label} cannot be negative, got ${formatRaw(spec.kind, value)}`);
+	}
 	if (spec.kind === "seed" && !Number.isInteger(value)) {
 		throw new RangeError(`${label} must be a whole number, got ${value}`);
 	}
@@ -75,15 +81,13 @@ function checkRange(spec: Param, value: number, label: string): void {
 
 export const param = {
 	/** a frequency in hertz */
-	hz: (value: number, options?: ParamOptions): Param<"hz"> =>
-		create("hz", value, { min: 0, ...options }),
+	hz: (value: number, options?: ParamOptions): Param<"hz"> => create("hz", value, options),
 	/** a duration in seconds */
 	seconds: (value: number, options?: ParamOptions): Param<"seconds"> =>
-		create("seconds", value, { min: 0, ...options }),
+		create("seconds", value, options),
 	/** a duration given in milliseconds, stored and printed in seconds */
 	ms: (value: number, options?: ParamOptions): Param<"seconds"> =>
 		create("seconds", value / 1000, {
-			min: 0,
 			...options,
 			...(options?.min !== undefined && { min: options.min / 1000 }),
 			...(options?.max !== undefined && { max: options.max / 1000 }),
@@ -98,7 +102,7 @@ export const param = {
 		create("number", value, options),
 	/** how often something happens, in events per minute */
 	perMinute: (value: number, options?: ParamOptions): Param<"rate"> =>
-		create("rate", value, { min: 0, ...options }),
+		create("rate", value, options),
 	/** the random seed; change it for a different take of the same sound */
 	seed: (value = 0, options?: Pick<ParamOptions, "description">): Param<"seed"> =>
 		create("seed", value, options),

@@ -50,6 +50,7 @@ describe("define", () => {
 		).toThrow("at most one seed");
 		expect(() => param.hz(50, { min: 100 })).toThrow(RangeError);
 		expect(() => param.amount(2)).toThrow(RangeError);
+		expect(() => param.hz(-1)).toThrow("cannot be negative");
 	});
 });
 
@@ -75,6 +76,7 @@ describe("renderSound", () => {
 		expect(() => renderSound(tone, { params: { pitch: "loud" } })).toThrow("not a valid");
 		expect(() => renderSound(tone, { params: { pitch: ms(5) } })).toThrow(TypeError);
 		expect(() => renderSound(tone, { params: { nope: 1 } })).toThrow('no param "nope"');
+		expect(() => renderSound(tone, { params: { decay: "-5ms" } })).toThrow("cannot be negative");
 	});
 
 	test("endless sounds need a duration", () => {
@@ -127,6 +129,9 @@ describe("describeSound", () => {
 			description: "how high",
 		});
 		expect(info.params[2].default).toBe("250 ms");
+		// implicit non-negative limits aren't shown as a range
+		expect(info.params[2].min).toBeUndefined();
+		expect(info.params[1].min).toBeUndefined();
 		expect(describeSound(scape).layers).toEqual(["air", "hum"]);
 		expect(describeSound(scape).duration).toBe("endless");
 	});

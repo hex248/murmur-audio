@@ -20,7 +20,7 @@ Work on murmur. See `murmur.html` for decisions and API shape. Each task ends wi
 
 ## Version 1 fixes
 
-16. [ ] **Cleaner `info` ranges**: only show ranges the sound declares, not the implicit non-negative minimum for frequencies, durations and rates.
+16. [x] **Cleaner `info` ranges**: only show ranges the sound declares, not the implicit non-negative minimum for frequencies, durations and rates.
 17. [ ] **Param-driven durations**: `duration` can be a function of params, so changing e.g. a reverb tail doesn't need `--duration`. Update examples to use it.
 18. [ ] **Click-free scatter voices**: fade events out at their length cut and when the voice limit steals the oldest.
 
