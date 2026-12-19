@@ -22,7 +22,12 @@ const shapes: Record<string, Shape> = {
 	triangle: (phase) => 1 - 4 * Math.abs(phase - 0.5),
 	square: (phase, dt, width) => {
 		const naive = phase < width ? 1 : -1;
-		return naive + polyBlep(phase, dt) - polyBlep((phase + 1 - width) % 1, dt);
+		const pulse = naive + polyBlep(phase, dt) - polyBlep((phase + 1 - width) % 1, dt);
+		// a pulse that isn't half high and half low averages 2 * width - 1 rather than 0.
+		// removing that keeps moving widths free of dc offset and thumps, and the scale
+		// keeps the taller side at full scale
+		const offset = 2 * width - 1;
+		return (pulse - offset) / (1 + Math.abs(offset));
 	},
 };
 

@@ -90,7 +90,7 @@ Parameters marked "or signal" accept a fixed value or a control signal of the sa
 
 - `sine(freq, { phase? })`: pure tone
 - `saw(freq)`: bright, buzzy, band-limited
-- `square(freq, { width? })`: hollow, band-limited; width 0 to 1 (or amount signal), 0.5 is square
+- `square(freq, { width? })`: hollow, band-limited; width 0 to 1 (or amount signal), 0.5 is square. Narrow and moving widths stay centred with no DC offset, so pulse-width modulation needs no highpass
 - `triangle(freq)`: soft
 - `noise({ stereo? })`: white noise, bright hiss
 - `pink({ stereo? })`: balanced, rain-like

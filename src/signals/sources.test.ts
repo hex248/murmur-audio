@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { render } from "../engine/engine.ts";
 import { constant, type Signal } from "../graph.ts";
 import { hz, ms, seconds } from "../units.ts";
+import { lfo } from "./modulation.ts";
 import { brown, custom, noise, pink, saw, sine, square, triangle } from "./sources.ts";
 
 const play = (signal: Signal<"audio">, duration = seconds(1), seed = 0) =>
@@ -54,6 +55,14 @@ describe("oscillators", () => {
 		const narrow = play(square(hz(100), { width: 0.25 }));
 		const positive = narrow.left.filter((v) => v > 0).length / narrow.frames;
 		expect(positive).toBeCloseTo(0.25, 1);
+	});
+
+	test("pulse waves stay centred, even with a moving width", () => {
+		const mean = (samples: Float32Array) => samples.reduce((sum, v) => sum + v, 0) / samples.length;
+		expect(Math.abs(mean(play(square(hz(100), { width: 0.1 })).left))).toBeLessThan(0.01);
+		const moving = play(square(hz(110), { width: lfo(hz(0.5), { min: 0.1, max: 0.9 }) }));
+		expect(Math.abs(mean(moving.left))).toBeLessThan(0.01);
+		expect(Math.max(...moving.left.map(Math.abs))).toBeLessThan(1.2);
 	});
 
 	test("frequency can be a signal", () => {
