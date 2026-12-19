@@ -1,3 +1,5 @@
+<img src="brand/icons/icon-256.png" alt="murmur icon" width="128">
+
 # murmur
 
 Synthesise sound effects and soundscapes from TypeScript files. Built for agents, easy for humans to tweak.
