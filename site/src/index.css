@@ -21,6 +21,33 @@ body {
 	font-family: var(--font-mono);
 }
 
+/* scrollbars everywhere (page, controls, code editor): thin, square, lime on black */
+* {
+	scrollbar-width: thin;
+	scrollbar-color: #b6ff3b66 #0a0a0a;
+}
+*:hover {
+	scrollbar-color: #b6ff3baa #0a0a0a;
+}
+/* safari and older chromium ignore the standard properties above */
+::-webkit-scrollbar {
+	width: 8px;
+	height: 8px;
+}
+::-webkit-scrollbar-track {
+	background: #0a0a0a;
+}
+::-webkit-scrollbar-thumb {
+	background: #b6ff3b66;
+	border: 2px solid #0a0a0a;
+}
+::-webkit-scrollbar-thumb:hover {
+	background: var(--color-lime);
+}
+::-webkit-scrollbar-corner {
+	background: #0a0a0a;
+}
+
 ::selection {
 	background: var(--color-lime);
 	color: #000;
