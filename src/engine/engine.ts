@@ -38,6 +38,7 @@ export function compile(
 		const processor = factory(current, {
 			ctx,
 			random: ctx.random(`${namespace}/${current.type}#${occurrence}`),
+			stream: (key) => ctx.random(`${namespace}/${current.type}#${occurrence}/${key}`),
 			compile: (subRoot, subNamespace) =>
 				compile(subRoot, ctx, registry, `${namespace}/${subNamespace}`),
 		});

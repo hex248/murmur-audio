@@ -7,7 +7,7 @@ Version 1 of murmur. See `murmur.html` for decisions and API shape. Each task en
 3. [x] **Graph core**: signal node type, stereo frames, `.through()`, `.gain()`, `.shape()`, `mix()`, render context (sample rate, seeded RNG, time), separation of graph description from engine.
 4. [x] **Offline engine**: render a graph to stereo 32-bit float buffers in blocks, master safety limiter (on by default).
 5. [x] **WAV writer**: 16-bit, 24-bit and 32-bit float stereo output, tests against known headers.
-6. [ ] **Sources**: sine, saw, square, triangle (band-limited), white, pink and brown noise, `custom()` escape hatch.
+6. [x] **Sources**: sine, saw, square, triangle (band-limited), white, pink and brown noise, `custom()` escape hatch.
 7. [ ] **Envelopes and modulation**: `perc`, ADSR, breakpoint envelopes, `drift`, LFOs, parameters that accept signals.
 8. [ ] **Filters and effects**: lowpass, highpass, bandpass, notch (state-variable), pan, delay, reverb (FDN), FM.
 9. [ ] **`define()` and params**: typed params (`param.hz`, `param.seconds`, `param.amount`, `param.seed`, `param.perMinute`), defaults, ranges, validation, named layers, endless duration.

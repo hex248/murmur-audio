@@ -28,6 +28,8 @@ export interface ProcessorEnv {
 	readonly random: Random;
 	/** compile a sub-graph at render time, e.g. one scattered event */
 	compile(root: GraphNode, namespace: string): Runner;
+	/** an extra independent random stream for this node, e.g. a second channel */
+	stream(key: string): Random;
 }
 
 export type ProcessorFactory = (node: GraphNode, env: ProcessorEnv) => Processor;
