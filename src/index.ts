@@ -19,3 +19,4 @@ export {
 export { createRandom, deriveSeed, type Random } from "./random.ts";
 export { Decibels, Duration, db, Frequency, hz, ms, seconds } from "./units.ts";
 export { version } from "./version.ts";
+export { BIT_DEPTHS, type BitDepth, type DecodedWav, decodeWav, encodeWav } from "./wav.ts";
