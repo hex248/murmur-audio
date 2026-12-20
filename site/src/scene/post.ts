@@ -11,7 +11,7 @@ const TAPE_PIXEL = 3;
  * rolling tracking band, sharp luma with smeared chroma, glow, tape tone, grain,
  * dropout streaks and a vignette. The glow is a golden-angle spiral of taps over a
  * disc, thresholded on luminance and keeping hue, so anything a material pushes
- * above 1.0 (the eye's glint, sound rings) glows in its own colour.
+ * above 1.0 (the eye's glint) glows in its own colour.
  */
 export function postMaterial(): THREE.ShaderMaterial {
 	return new THREE.ShaderMaterial({

@@ -4,7 +4,6 @@ import * as THREE from "three";
 import type { Engine } from "../useEngine.ts";
 import { Monster } from "./Monster.tsx";
 import { postMaterial } from "./post.ts";
-import { Rings } from "./Rings.tsx";
 
 /**
  * Renders the scene into a half-float target (so values above 1.0 survive for
@@ -81,7 +80,6 @@ export function Stage({ engine }: { engine: Engine }) {
 			>
 				<Suspense fallback={null}>
 					<Monster />
-					<Rings />
 				</Suspense>
 				<PostPass />
 			</Canvas>
