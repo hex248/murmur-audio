@@ -90,7 +90,7 @@ export class Player {
 
 	/**
 	 * Output loudness from 0 to 1, fast to rise and slower to fall like a mouth.
-	 * Mapped on a decibel scale from -50 dBFS (closed) to -10 dBFS (wide open), so
+	 * Mapped on a decibel scale from -50 dBFS (closed) to -20 dBFS (wide open), so
 	 * quiet ambience still moves the mouth and loud hits open it all the way.
 	 */
 	level(): number {
@@ -101,7 +101,7 @@ export class Player {
 		for (const v of this.samples) sum += v * v;
 		const rms = Math.sqrt(sum / this.samples.length);
 		const db = 20 * Math.log10(rms + 1e-9);
-		const target = Math.min(1, Math.max(0, (db + 50) / 40));
+		const target = Math.min(1, Math.max(0, (db + 50) / 30));
 		this.smoothed += (target - this.smoothed) * (target > this.smoothed ? 0.6 : 0.15);
 		return this.smoothed;
 	}

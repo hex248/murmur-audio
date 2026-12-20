@@ -2,8 +2,8 @@
 // exports fuzzball.glb to params.dir. the site grows his soft fur in a shader.
 //
 // the mouth is modelled the way cartoon mouths are: a mouth bag carved into the head, so the
-// lips are the head's own skin rolling inward. the head carries an "Open" shape key that drops
-// the jaw, tongue included; the site blends towards it with the sound.
+// lips are the head's own skin rolling inward. the head carries an "Open" shape key that swings
+// the jaw down and drops the lower body, tongue included; the site blends towards it with the sound.
 import bpy from 'bpy';
 import { Quaternion, Vector } from 'mathutils';
 import { blob, eyeOn, LIME, material, sphere, surface, toMesh } from './lib.js';
@@ -21,15 +21,19 @@ const PARTS = [
 	{ co: [0.4, -0.12, 0.14], radius: 0.33 },
 ];
 
-/** mouth bag size (metaball units), how far it sits behind the face, and the lips' parting at rest */
-const MOUTH = { width: 0.7, height: 0.04, rest: 0.135, depth: 0.22, bag: 0.5, radius: 0.55, stiffness: 6 };
+/** the lips' slit (metaball units): width, height, its parting at rest, how far behind the face */
+const MOUTH = { width: 1.15, height: 0.04, rest: 0.135, depth: 0.22, bag: 0.5, radius: 0.55, stiffness: 6 };
+/** a big hollow behind the slit, kept under the skin, so a wide-open jaw shows dark mouth, not skin */
+const CAVITY = { width: 1.1, height: 0.75, depth: 0.55, bag: 0.6, radius: 0.55, stiffness: 4 };
 /** the bag's walls start this far behind the face; in front of that is lip */
 const LIP = 0.05;
 /** jaw hinge: behind and slightly below the mouth, and how far the jaw swings open (radians) */
-const HINGE = { back: 0.38, down: 0.05 };
-const OPEN_ANGLE = 1.05;
+const HINGE = { back: 0.45, down: 0.05 };
+const OPEN_ANGLE = 1.1;
+/** on top of the swing, the whole lower body (legs and all) drops this far, splitting the head wide */
+const DROP = 0.4;
 /** half the width of the opening, where the corners of the mouth stay put */
-const CORNER = 0.6;
+const CORNER = 0.75;
 /** the buck teeth: across from the centre, width, length, and how much shows below the upper lip */
 const TEETH = [-0.065, 0.065].map((x) => ({ x, w: 0.12, h: 0.2, show: 0.13 }));
 
@@ -52,7 +56,7 @@ const tongueMat = material('MTongue', [0.85, 0.16, 0.24], { rough: 0.4, coat: 0.
 // the eye and the mouth's frame are placed on a plain head first
 const plain = toMesh(blob('Plain', PARTS, body));
 eyeOn(plain, 'C', 0.04, 1.38, 0.44, [0.12, -1, 0.05], 0.5, 0.4);
-const { at: AT, normal } = surface(plain, 0.02, 0.74);
+const { at: AT, normal } = surface(plain, 0.02, 0.84);
 D.objects.remove(plain);
 // F points out of the face at the mouth, U up along it, X across
 const F = normal.copy().normalized();
@@ -68,17 +72,21 @@ const smooth = (t) => {
 // the head, with the mouth bag carved out by a negative metaball
 const half = (MOUTH.height + MOUTH.rest) / 2;
 const bagCentre = AT.copy().sub(F.copy().mul(MOUTH.depth)).sub(U.copy().mul(MOUTH.rest / 2));
+const cavityCentre = AT.copy().sub(F.copy().mul(CAVITY.depth)).sub(U.copy().mul(CAVITY.height * 0.3));
 const meta = blob('Body', PARTS, body, { resolution: 0.025 });
-{
+for (const [shape, co, sizeZ] of [
+	[MOUTH, bagCentre, half],
+	[CAVITY, cavityCentre, CAVITY.height / 2],
+]) {
 	const el = meta.data.elements.new('ELLIPSOID');
-	el.co = bagCentre;
-	el.radius = MOUTH.radius;
-	el.size_x = MOUTH.width;
-	el.size_y = MOUTH.bag;
-	el.size_z = half;
+	el.co = co;
+	el.radius = shape.radius;
+	el.size_x = shape.width;
+	el.size_y = shape.bag;
+	el.size_z = sizeZ;
 	el.rotation = frame;
 	el.use_negative = true;
-	el.stiffness = MOUTH.stiffness;
+	el.stiffness = shape.stiffness;
 }
 const head = toMesh(meta);
 head.name = 'Body';
@@ -114,8 +122,11 @@ let verts = head.data.vertices;
 for (let i = 0; i < verts.length; i++) {
 	const co = new Vector(verts[i].co);
 	const depth = -co.copy().sub(AT).dot(F);
-	const local = inv.matmul(co.copy().sub(bagCentre));
-	const d = Math.hypot(local.x / (MOUTH.width * MOUTH.radius), local.y / (MOUTH.bag * MOUTH.radius), local.z / (half * MOUTH.radius));
+	const reach = (centre, shape, sizeZ) => {
+		const local = inv.matmul(co.copy().sub(centre));
+		return Math.hypot(local.x / (shape.width * shape.radius), local.y / (shape.bag * shape.radius), local.z / (sizeZ * shape.radius));
+	};
+	const d = Math.min(reach(bagCentre, MOUTH, half), reach(cavityCentre, CAVITY, CAVITY.height / 2));
 	const near = smooth((1.3 - d) / 0.25);
 	const value = smooth((depth - LIP) / 0.06) * smooth((1.15 - d) / 0.15);
 	const lip = smooth((depth + 0.01) / 0.05) * near;
@@ -145,13 +156,15 @@ const parting = (rest.top + rest.bottom) / 2;
 const upperLip = TEETH.map((t) => lips(t.x).top);
 
 // the tongue rests on the floor of the mouth; it is part of the head so the jaw takes it along
-const tongue = sphere('MTongue', [0, 0, 0], [MOUTH.width * 0.16, 0.16, 0.05], tongueMat);
+const tongue = sphere('MTongue', [0, 0, 0], [0.11, 0.16, 0.05], tongueMat);
 tongue.location = point(0, rest.bottom + 0.02, -0.22);
 tongue.rotation_euler = frame.to_euler();
 for (const ob of C.scene.objects) ob.select_set(false);
 tongue.select_set(true);
 head.select_set(true);
 C.view_layer.objects.active = head;
+// joining appends the tongue's vertices after the head's
+const tongueFrom = head.data.vertices.length;
 bpy.ops.object.join();
 verts = head.data.vertices;
 
@@ -167,11 +180,14 @@ for (let i = 0; i < verts.length; i++) {
 	// beyond the corners the skin above and below the lip line shears gently instead of creasing
 	const x = Math.abs(co.x - AT.x);
 	const across = smooth(1 - (x / CORNER) ** 2);
-	const band = 0.03 + Math.max(0, x - 0.3) * 0.8;
-	const w = smooth((parting - u) / band + 0.5) * across * smooth((0.8 - co.copy().sub(AT).length) / 0.4);
-	if (w <= 0) continue;
+	const band = 0.03 + Math.max(0, x - 0.45) * 0.8;
+	// the tongue rides with the jaw whole, rather than stretching across the parting
+	const below = i >= tongueFrom ? 1 : smooth((parting - u) / band + 0.5);
+	if (below <= 0) continue;
+	// the swing fades out by height below the lips, so it curls the jaw without bending the legs
+	const w = below * across * smooth((parting - u - 0.75) / -0.5);
 	const swung = hinge.copy().add(swing.matmul(co.copy().sub(hinge)));
-	open.data[i].co = co.copy().add(swung.sub(co).mul(w));
+	open.data[i].co = co.copy().add(swung.sub(co).mul(w)).sub(U.copy().mul(DROP * below));
 }
 
 // buck teeth: set inside behind the upper lip, their roots hidden, the tips showing
