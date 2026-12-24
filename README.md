@@ -1,5 +1,3 @@
-> This tool was created entirely with Claude Opus 5.5 and has not been reviewed by a human.
-
 <img src="brand/icons/icon-256.png" alt="murmur icon" width="128">
 
 # murmur
